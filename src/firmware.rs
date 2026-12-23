@@ -28,9 +28,9 @@ pub(crate) fn load(path: &Path) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     File::open(path)
         .and_then(|file| file.take((MAX_SIZE + 1) as u64).read_to_end(&mut bytes))
-        .map_err(|error| format!("Не удалось прочитать файл прошивки ({error})"))?;
+        .map_err(|error| format!("无法读取固件文件（{error}）"))?;
     if bytes.len() > MAX_SIZE {
-        return Err("Файл прошивки больше 32 МБ".into());
+        return Err("固件文件超过 32 MB".into());
     }
     Ok(bytes)
 }
@@ -47,7 +47,7 @@ pub fn inspect(path: &Path) -> Result<Package> {
     if next != 0 {
         let (child, nested) = compx(&bytes[next..])?;
         if nested != 0 || package.normal != child.normal || package.model_id != child.model_id {
-            return Err("Разделы прошивки относятся к разным моделям".into());
+            return Err("固件分区对应不同的型号".into());
         }
         package.sections = 2;
         package.size += child.size;
@@ -58,7 +58,7 @@ pub fn inspect(path: &Path) -> Result<Package> {
 fn compx(bytes: &[u8]) -> Result<(Package, usize)> {
     if bytes.len() <= PAYLOAD {
         return Err(
-            "Формат файла не распознан. Откройте официальный центр обновления для своей модели."
+            "无法识别文件格式，请打开对应型号的官方固件更新中心。"
                 .into(),
         );
     }
@@ -66,7 +66,7 @@ fn compx(bytes: &[u8]) -> Result<(Package, usize)> {
     let length = word(bytes, 8) as usize;
     let next = word(bytes, 12) as usize;
     let version = word(bytes, 16);
-    let invalid = "Некорректный заголовок прошивки COMPX";
+    let invalid = "COMPX 固件标头无效";
     if header > PAYLOAD
         || length == 0
         || length > bytes.len() - PAYLOAD
@@ -109,7 +109,7 @@ fn compx(bytes: &[u8]) -> Result<(Package, usize)> {
 
 fn combined(bytes: &[u8]) -> Result<Package> {
     let end = word(bytes, 76) as usize;
-    let invalid = "Повреждён заголовок объединённой прошивки";
+    let invalid = "合并固件的标头已损坏";
     if word(bytes, 4) != 96
         || word(bytes, 72) as usize != bytes.len()
         || end < 96
@@ -118,7 +118,7 @@ fn combined(bytes: &[u8]) -> Result<Package> {
         return Err(invalid.into());
     }
     if crc32fast::hash(&bytes[..end]) != word(bytes, end) {
-        return Err("Контрольная сумма CRC32 файла не совпадает".into());
+        return Err("文件的 CRC32 校验和不匹配".into());
     }
     let count = if word(bytes, 20) == 1 { 2 } else { 3 };
     let mut ranges = Vec::new();
@@ -150,11 +150,11 @@ fn combined(bytes: &[u8]) -> Result<Package> {
         }) == expected;
     }
     if !kinds.0 && !kinds.1 {
-        return Err("Контрольные суммы разделов прошивки не совпадают".into());
+        return Err("固件分区的校验和不匹配".into());
     }
     let half = |i| u16::from_le_bytes([bytes[i], bytes[i + 1]]);
     Ok(Package {
-        name: "Объединённая прошивка".into(),
+        name: "合并固件".into(),
         version: u32::from(half(16)),
         normal: (half(8), half(10)),
         boot: (half(12), half(14)),

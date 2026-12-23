@@ -53,7 +53,7 @@ pub(crate) fn identity(hid: &HidDevice, receiver: bool) -> Result<(u8, u8)> {
     let mid = u32::from_le_bytes(reply[9..13].try_into().unwrap());
     Ok((
         reply[8],
-        u8::try_from(mid).map_err(|_| "Неизвестная модель DPI BitMouse")?,
+        u8::try_from(mid).map_err(|_| "未知的 BitMouse DPI 型号")?,
     ))
 }
 
@@ -75,11 +75,11 @@ fn settings(hid: &HidDevice, receiver: bool) -> Result<MouseSettings> {
     let response = ask(hid, CONFIG, receiver, 20, 18, &[])?;
     let rate = *RATES
         .get(usize::from(response[9]))
-        .ok_or("Мышь вернула неизвестную частоту опроса")?;
+        .ok_or("鼠标返回了未知的回报率")?;
     let dpi = read_dpi(hid, receiver, 1)?;
     let (stage, stages) = (dpi[0], dpi[1]);
     if stages > 8 || stage >= stages {
-        return Err("Мышь вернула неверное число ступеней DPI".into());
+        return Err("鼠标返回的 DPI 档位数无效".into());
     }
     Ok(MouseSettings {
         rate,
@@ -91,7 +91,7 @@ fn settings(hid: &HidDevice, receiver: bool) -> Result<MouseSettings> {
 pub fn apply(hid: &HidDevice, desired: MouseSettings, receiver: bool) -> Result<()> {
     let old = settings(hid, receiver)?;
     if desired.stages != old.stages || desired.stage >= old.stages {
-        return Err("Список ступеней DPI изменился. Считайте устройство заново.".into());
+        return Err("DPI 档位列表已更改，请重新读取设备。".into());
     }
     if desired.rate != old.rate {
         let limit = asks_rate_count(hid);
@@ -99,23 +99,23 @@ pub fn apply(hid: &HidDevice, desired: MouseSettings, receiver: bool) -> Result<
             .iter()
             .any(|(rate, _)| *rate == desired.rate)
         {
-            return Err("Режим подключения не поддерживает эту частоту".into());
+            return Err("当前连接模式不支持此回报率".into());
         }
         let value = RATES
             .iter()
             .position(|&rate| rate == desired.rate)
-            .ok_or("Неизвестная частота")? as u8;
+            .ok_or("未知回报率")? as u8;
         ask(hid, 1, receiver, 3, 1, &[value])?;
     }
     if desired.stage != old.stage {
         let (_, stages) = dpi_table(hid, receiver)?;
         let stage = *stages
             .get(usize::from(desired.stage))
-            .ok_or("Ступень DPI исчезла")?;
+            .ok_or("DPI 档位已不存在")?;
         write_stage(hid, receiver, desired.stage, stage, true)?;
     }
     if settings(hid, receiver)? != desired {
-        return Err("Мышь вернула другие настройки. Считайте устройство заново.".into());
+        return Err("鼠标返回的设置与设定值不一致，请重新读取设备。".into());
     }
     Ok(())
 }
@@ -123,11 +123,11 @@ pub fn apply(hid: &HidDevice, desired: MouseSettings, receiver: bool) -> Result<
 pub fn apply_dpi(hid: &HidDevice, change: DpiChange, receiver: bool) -> Result<()> {
     let (cid, mid) = identity(hid, receiver)?;
     if Model::bitmouse(cid, mid) != Some(change.model) {
-        return Err("Модель мыши изменилась. Считайте устройство заново.".into());
+        return Err("鼠标型号已更改，请重新读取设备。".into());
     }
     let (active, stages) = dpi_table(hid, receiver)?;
     if stages.get(usize::from(change.index)) != Some(&change.saved) {
-        return Err("Значения ступени изменились. Считайте устройство заново.".into());
+        return Err("档位值已更改，请重新读取设备。".into());
     }
     if (change.saved.x, change.saved.y) != (change.updated.x, change.updated.y) {
         change.model.encode(change.updated.x, change.updated.y)?;
@@ -141,7 +141,7 @@ pub fn apply_dpi(hid: &HidDevice, change: DpiChange, receiver: bool) -> Result<(
     )?;
     let (new_active, stages) = dpi_table(hid, receiver)?;
     if new_active != active || stages.get(usize::from(change.index)) != Some(&change.updated) {
-        return Err("Мышь вернула другие параметры DPI. Считайте устройство заново.".into());
+        return Err("鼠标返回的 DPI 与设定值不一致，请重新读取设备。".into());
     }
     Ok(())
 }
@@ -158,7 +158,7 @@ fn write_stage(
         || stage.x > u32::from(u16::MAX)
         || stage.y > u32::from(u16::MAX)
     {
-        return Err("Значение DPI выходит за диапазон отчёта BitMouse".into());
+        return Err("DPI 值超出 BitMouse 报告范围".into());
     }
     let [xl, xh] = (stage.x as u16).to_le_bytes();
     let [yl, yh] = (stage.y as u16).to_le_bytes();
@@ -184,10 +184,10 @@ fn dpi_table(hid: &HidDevice, receiver: bool) -> Result<(u8, Vec<Stage>)> {
 
 fn decode_dpi_table(table: &[u8]) -> Result<(u8, Vec<Stage>)> {
     let [active, count, data @ ..] = table else {
-        return Err("Неполная таблица DPI".into());
+        return Err("DPI 表不完整".into());
     };
     if *count > 8 || active >= count || data.len() < usize::from(*count) * 8 {
-        return Err("Мышь вернула неверную таблицу DPI".into());
+        return Err("鼠标返回了无效的 DPI 表".into());
     }
     let stages = data
         .as_chunks::<8>()
@@ -225,7 +225,7 @@ fn read_dpi(hid: &HidDevice, receiver: bool, address: u16) -> Result<[u8; 10]> {
     let [lo, hi] = address.to_le_bytes();
     let reply = ask(hid, READ_ADDRESS, receiver, 10, 13, &[lo, hi, 10])?;
     if reply[7..10] != [lo, hi, 10] {
-        return Err("Мышь вернула другой адрес таблицы DPI".into());
+        return Err("鼠标返回的 DPI 表地址与预期不一致".into());
     }
     Ok(reply[10..20].try_into().unwrap())
 }
@@ -252,7 +252,7 @@ fn ask(
         },
     )?;
     if answer[2] == 255 {
-        return Err(format!("BitMouse отклонил команду 0x{command:02X}"));
+        return Err(format!("BitMouse 拒绝了命令 0x{command:02X}"));
     }
     Ok(answer)
 }

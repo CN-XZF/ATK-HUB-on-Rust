@@ -91,7 +91,7 @@ pub fn mixer(change: Option<(Endpoint, Level, Level)>) -> Mixer {
             };
             Ok([Endpoint::Output, Endpoint::Input].map(|kind| {
                 endpoint(kind)
-                    .map_err(|error| format!("Аудиоустройство Windows недоступно ({error})"))
+                    .map_err(|error| format!("Windows 音频设备不可用（{error}）"))
             }))
         }
     }
@@ -145,7 +145,7 @@ pub enum Response {
 
 pub fn run(product: u16, command: Command) -> Result<Response> {
     if model(product).is_none() {
-        return Err("Модель гарнитуры не поддерживается".into());
+        return Err("不支持此耳机型号".into());
     }
     let device = hid_reports::open(product, 85)?;
     match command {
@@ -162,7 +162,7 @@ pub fn run(product: u16, command: Command) -> Result<Response> {
                 || !(5..=50).contains(&band.q)
                 || band.filter > 5
             {
-                return Err("Параметры полосы эквалайзера выходят за допустимый диапазон".into());
+                return Err("均衡器频段参数超出允许范围".into());
             }
             let mut fields = [0; 11];
             fields[..2].copy_from_slice(&[1, index]);
@@ -174,7 +174,7 @@ pub fn run(product: u16, command: Command) -> Result<Response> {
             let current = read_band(&device, index)?;
             if current != band {
                 return Err(
-                    "Гарнитура вернула другие параметры полосы. Считайте эквалайзер заново.".into(),
+                    "耳机返回的频段参数与设定值不一致，请重新读取均衡器。".into(),
                 );
             }
             return Ok(Response::Band(index, current));
@@ -189,7 +189,7 @@ pub fn run(product: u16, command: Command) -> Result<Response> {
         }
         Command::Prompt(value) if value <= 15 => write(&device, 36, &[1, value])?,
         Command::Read => {}
-        _ => return Err("Недопустимое значение настройки гарнитуры".into()),
+        _ => return Err("耳机设置值无效".into()),
     }
     let status = read(&device, 101, &[1])?;
     let online = matches!(status[3], 2..=4);
@@ -216,7 +216,7 @@ pub fn run(product: u16, command: Command) -> Result<Response> {
         _ => true,
     };
     if !verified {
-        return Err("Гарнитура не подтвердила новое значение. Считайте параметры заново.".into());
+        return Err("耳机未确认新值，请重新读取设置。".into());
     }
     Ok(Response::Status(snapshot))
 }

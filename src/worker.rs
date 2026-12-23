@@ -272,7 +272,7 @@ pub fn start(ctx: Context) -> (Sender<Request>, Receiver<Event>) {
                     result: match last_result.as_ref() {
                         Some(Ok(devices)) => game::install(&binding, devices),
                         Some(Err(error)) => Err(error.clone()),
-                        None => Err("Список устройств ещё недоступен".into()),
+                        None => Err("设备列表暂不可用".into()),
                     },
                     manual: true,
                 },

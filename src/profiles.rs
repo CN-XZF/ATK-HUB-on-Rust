@@ -128,10 +128,10 @@ pub fn run(command: Command, mut progress: impl FnMut(u8)) -> Result<Response> {
                 }
             }
             let (_, path) =
-                latest.ok_or("В папке синхронизации ещё нет копий для этого USB-идентификатора")?;
+                latest.ok_or("同步文件夹中还没有此 USB 标识对应的副本")?;
             let backup = read(&path, Some(&device))?;
             if !backup.matches(&device) {
-                return Err("Последняя копия относится к другому протоколу".into());
+                return Err("最新副本使用其他协议".into());
             }
             Ok(Response::Inspected(Box::new(backup)))
         }
@@ -140,7 +140,7 @@ pub fn run(command: Command, mut progress: impl FnMut(u8)) -> Result<Response> {
 
 fn checked_sync_folder(path: &Path) -> Result<PathBuf> {
     if !path.is_absolute() || !path.is_dir() {
-        return Err("Укажите существующую папку синхронизации облачного клиента".into());
+        return Err("请选择已有的云同步文件夹".into());
     }
     let folder = path.join("ATK Hub Rust Profiles");
     fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
@@ -162,22 +162,22 @@ impl Backup {
             || self.settings.logo.is_some()
             || self.settings.receiver.is_some()
         {
-            parts.push("подсветка");
+            parts.push("灯光");
         }
         if self.settings.keyboard.is_some() {
-            parts.push("параметры клавиатуры");
+            parts.push("键盘设置");
         }
         if self.settings.custom_colors.is_some() {
-            parts.push("поклавишный рисунок");
+            parts.push("单键灯光图案");
         }
         if self.settings.keymap.is_some() {
-            parts.push("раскладка");
+            parts.push("键盘布局");
         }
         if self.settings.keyboard_macros.is_some() {
-            parts.push("макросы клавиатуры");
+            parts.push("键盘宏");
         }
         if self.settings.mouse.is_some() {
-            parts.push("параметры мыши");
+            parts.push("鼠标设置");
         }
         parts.join(", ")
     }
@@ -196,9 +196,9 @@ fn read(path: &Path, device: Option<&Device>) -> Result<Backup> {
     let mut bytes = Vec::new();
     File::open(path)
         .and_then(|file| file.take(SIZE_LIMIT + 1).read_to_end(&mut bytes))
-        .map_err(|error| format!("Не удалось прочитать профиль ({error})"))?;
+        .map_err(|error| format!("无法读取配置（{error}）"))?;
     if bytes.len() as u64 > SIZE_LIMIT {
-        return Err("Файл профиля слишком большой".into());
+        return Err("配置文件过大".into());
     }
     let backup: Backup = match serde_json::from_slice(&bytes) {
         Ok(backup) => backup,
@@ -214,17 +214,17 @@ fn read(path: &Path, device: Option<&Device>) -> Result<Backup> {
                         .filter(|byte| !byte.is_ascii_whitespace())
                         .collect::<Vec<_>>(),
                 )
-                .map_err(|_| "Файл .bin не содержит профиль оригинального ATK Hub")?;
+                .map_err(|_| "此 .bin 文件未包含官方 ATK Hub 配置")?;
             read_original(&decoded, device)?
         }
         Err(_) => {
             return Err(
-                "Выберите JSON-профиль ATK Hub Rust или .bin для совместимой клавиатуры HFD".into(),
+                "请选择 ATK Hub Rust 的 JSON 配置，或适用于兼容 HFD 键盘的 .bin 文件".into(),
             );
         }
     };
     if backup.format != FORMAT || backup.version != 1 || backup.summary().is_empty() {
-        return Err("Неподдерживаемый или пустой профиль".into());
+        return Err("配置为空或格式不受支持".into());
     }
     Ok(backup)
 }
@@ -233,18 +233,18 @@ fn read_original(bytes: &[u8], device: Option<&Device>) -> Result<Backup> {
     use serde_json::Value;
     let selected = device
         .filter(|device| device.is_hfd())
-        .ok_or("Перед импортом .bin выберите клавиатуру HFD")?;
+        .ok_or("导入 .bin 前请选择 HFD 键盘")?;
     let root: Value =
-        serde_json::from_slice(bytes).map_err(|_| "Некорректный профиль оригинального ATK Hub")?;
+        serde_json::from_slice(bytes).map_err(|_| "官方 ATK Hub 配置无效")?;
     let config = &root["deviceConfig"];
     if config["type"].as_u64() != Some(10) {
-        return Err("Импорт оригинальных .bin доступен для HFD (A87 и A98)".into());
+        return Err("HFD（A87 和 A98）支持导入官方 .bin 文件".into());
     }
     let name = config["device_name"]
         .as_str()
-        .ok_or("В профиле HFD отсутствует модель клавиатуры")?;
+        .ok_or("HFD 配置缺少键盘型号")?;
     if !original_model_matches(name, selected) {
-        return Err("Модель выбранной клавиатуры отличается от модели в .bin".into());
+        return Err("所选键盘与 .bin 文件中的型号不一致".into());
     }
     let number = |value: &Value| value.as_u64().and_then(|value| u8::try_from(value).ok());
     let boolean = |value: &Value| {
@@ -425,7 +425,7 @@ fn original_model_matches(name: &str, selected: &Device) -> bool {
 
 fn write(path: &Path, backup: &Backup) -> Result<()> {
     let bytes = serde_json::to_vec_pretty(backup).map_err(|error| error.to_string())?;
-    write_atomic(path, &bytes).map_err(|error| format!("Не удалось сохранить профиль ({error})"))
+    write_atomic(path, &bytes).map_err(|error| format!("无法保存配置（{error}）"))
 }
 
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
@@ -451,7 +451,7 @@ fn available<T>(value: &Option<Result<T>>) -> Option<&T> {
 
 fn capture(device: &Device) -> Result<Backup> {
     if !supported(device) {
-        return Err("Для этого устройства резервное копирование недоступно".into());
+        return Err("此设备不支持备份".into());
     }
     let snapshot = devices::read(device)?;
     let mouse = match available(&snapshot.mouse) {
@@ -492,7 +492,7 @@ fn capture(device: &Device) -> Result<Backup> {
         },
     };
     if backup.summary().is_empty() {
-        return Err("Устройство не вернуло доступных для экспорта настроек".into());
+        return Err("设备未返回可导出的设置".into());
     }
     Ok(backup)
 }
@@ -507,11 +507,11 @@ fn mouse_identity(device: &Device) -> Result<(u8, u8)> {
             crate::bitmouse::identity(session.hid(), device.kind == Kind::Receiver)
         }
         Some(Driver::Holtek) => crate::holtek::identity(session.hid()),
-        _ => Err("Эта модель мыши не поддерживает резервное копирование".into()),
+        _ => Err("此鼠标型号不支持备份".into()),
     }
     .and_then(|identity| {
         if identity == (0, 0) || identity == (255, 255) {
-            Err("Устройство не подтвердило модель мыши".into())
+            Err("设备未确认鼠标型号".into())
         } else {
             Ok(identity)
         }
@@ -522,7 +522,7 @@ type Step = (Change, Change);
 
 fn restore(device: &Device, backup: &Backup, progress: &mut impl FnMut(u8)) -> Result<usize> {
     if !supported(device) || !backup.matches(device) {
-        return Err("Профиль относится к другой модели или протоколу".into());
+        return Err("配置属于其他型号或协议".into());
     }
     let current = devices::read(device)?;
     let mut steps = plan(device, &backup.settings, &current)?;
@@ -535,9 +535,9 @@ fn restore(device: &Device, backup: &Backup, progress: &mut impl FnMut(u8)) -> R
                 restored &= devices::apply(device, undo).is_ok() || already_restored(device, undo);
             }
             return Err(if restored {
-                format!("{error}. Восстановлены прежние настройки.")
+                format!("{error}。已恢复原有设置。")
             } else {
-                format!("{error}. Часть настроек могла измениться. Считайте устройство заново.")
+                format!("{error}。部分设置可能已更改，请重新读取设备。")
             });
         }
         if let (Change::Macro(applied), Change::Macro(undo)) = (change, undo) {
@@ -582,7 +582,7 @@ fn plan(device: &Device, settings: &Settings, current: &Snapshot) -> Result<Vec<
     let mut steps = Vec::new();
     if let Some(colors) = &settings.custom_colors {
         if !device.is_hfd() || colors.len() != custom_light::SIZE {
-            return Err("Матрица поклавишной подсветки профиля несовместима".into());
+            return Err("配置中的单键灯光矩阵与设备不兼容".into());
         }
         let current = custom_light::read(&Session::open(device)?)?;
         let a98 = device.driver == Some(Driver::Hfd98);
@@ -605,21 +605,21 @@ fn plan(device: &Device, settings: &Settings, current: &Snapshot) -> Result<Vec<
         (LightZone::Receiver, settings.receiver, &current.receiver),
     ] {
         if let Some(value) = desired {
-            let old = *available(saved).ok_or("Не удалось считать текущую подсветку")?;
+            let old = *available(saved).ok_or("无法读取当前灯光设置")?;
             if value != old {
                 match device.driver {
                     Some(Driver::Bityuan)
                         if value.mode != old.mode || value.brightness > 10 || value.speed > 10 =>
                     {
                         return Err(
-                            "Профиль содержит неподдерживаемый режим подсветки Bityuan".into()
+                            "配置包含不支持的 Bityuan 灯光模式".into()
                         );
                     }
                     Some(Driver::Evision)
                         if value.mode != old.mode || value.brightness > 4 || value.speed > 4 =>
                     {
                         return Err(
-                            "Профиль содержит неподдерживаемый режим подсветки EVision".into()
+                            "配置包含不支持的 EVision 灯光模式".into()
                         );
                     }
                     _ => {}
@@ -629,7 +629,7 @@ fn plan(device: &Device, settings: &Settings, current: &Snapshot) -> Result<Vec<
         }
     }
     if let Some(value) = settings.keyboard {
-        let old = *available(&current.keyboard).ok_or("Не удалось считать параметры клавиатуры")?;
+        let old = *available(&current.keyboard).ok_or("无法读取键盘设置")?;
         if value != old {
             if (value.rate != old.rate
                 && !devices::KEYBOARD_RATES
@@ -640,20 +640,20 @@ fn plan(device: &Device, settings: &Settings, current: &Snapshot) -> Result<Vec<
                         || value.sleep_seconds > u32::from(u16::MAX) * 10))
                 || (!device.is_hfd() && value.sleep_seconds >= u32::from(u16::MAX))
             {
-                return Err("Профиль содержит недопустимые параметры клавиатуры".into());
+                return Err("配置包含无效的键盘设置".into());
             }
             steps.push((Change::Keyboard(value), Change::Keyboard(old)));
         }
     }
     if let Some(macros) = &settings.keyboard_macros {
-        let old = available(&current.macros).ok_or("Не удалось считать макросы клавиатуры")?;
+        let old = available(&current.macros).ok_or("无法读取键盘宏")?;
         plan_macros(old, macros, &mut steps)?;
     }
     if let Some(map) = &settings.keymap {
-        let old = available(&current.keymap).ok_or("Не удалось считать раскладку")?;
+        let old = available(&current.keymap).ok_or("无法读取键盘布局")?;
         let a98 = device.driver == Some(Driver::Hfd98);
         if map.len() != LAYERS * LAYER_SIZE {
-            return Err("Размер раскладки отличается".into());
+            return Err("键盘布局尺寸不一致".into());
         }
         for (index, (&previous, &value)) in old.bindings.iter().zip(map).enumerate() {
             let Some(value) = value else { continue };
@@ -711,7 +711,7 @@ fn plan_macros(current: &Library, desired: &[Option<Slot>], steps: &mut Vec<Step
         .skip(current.slots.len())
         .any(Option::is_some)
     {
-        return Err("В профиле есть слоты макросов, которых нет на клавиатуре".into());
+        return Err("配置中的部分宏槽位在键盘上不存在".into());
     }
     let desired: Vec<_> = current
         .slots
@@ -731,7 +731,7 @@ fn plan_macros(current: &Library, desired: &[Option<Slot>], steps: &mut Vec<Step
                 .any(|(bytes, slot)| *bytes != slot.bytes)
         })
     {
-        return Err("Макросы профиля повреждены или не помещаются в память клавиатуры".into());
+        return Err("配置中的宏已损坏，或键盘内存空间不足".into());
     }
     let mut order: Vec<_> = current
         .slots
@@ -762,14 +762,14 @@ fn plan_mouse(
 ) -> Result<()> {
     let mouse = available(&current.mouse)
         .filter(|value| value.online)
-        .ok_or("Подключите мышь и выведите её из сна")?;
+        .ok_or("请连接并唤醒鼠标")?;
     if desired.identity != mouse_identity(device)? {
-        return Err("Профиль сохранён для другой мыши".into());
+        return Err("配置是为另一款鼠标保存的".into());
     }
     if let Some(value) = desired.settings {
         let old = mouse
             .performance
-            .ok_or("Не удалось считать параметры мыши")?;
+            .ok_or("无法读取鼠标设置")?;
         if value.stages != old.stages
             || value.stage >= old.stages
             || (value.rate != old.rate
@@ -778,7 +778,7 @@ fn plan_mouse(
                     .any(|entry| entry.0 == value.rate))
         {
             return Err(
-                "Частота опроса или ступени DPI в профиле несовместимы с устройством".into(),
+                "配置中的回报率或 DPI 档位与设备不兼容".into(),
             );
         }
         if value != old {
@@ -786,7 +786,7 @@ fn plan_mouse(
         }
     }
     if let Some(value) = desired.tuning {
-        let old = *available(&mouse.tuning).ok_or("Не удалось считать настройки сенсора")?;
+        let old = *available(&mouse.tuning).ok_or("无法读取传感器设置")?;
         if value != old {
             steps.push((
                 Change::Tuning(TuningChange {
@@ -801,9 +801,9 @@ fn plan_mouse(
         }
     }
     if let Some(stages) = &desired.dpi {
-        let old = available(&mouse.dpi).ok_or("Не удалось считать ступени DPI")?;
+        let old = available(&mouse.dpi).ok_or("无法读取 DPI 档位")?;
         if stages.len() != old.stages.len() {
-            return Err("Число ступеней DPI отличается".into());
+            return Err("DPI 档位数量不一致".into());
         }
         for (index, (&saved, &value)) in old.stages.iter().zip(stages).enumerate() {
             if saved != value {
@@ -823,10 +823,10 @@ fn plan_mouse(
         }
     }
     if let Some(buttons) = desired.buttons {
-        let old = available(&mouse.buttons).ok_or("Не удалось считать кнопки мыши")?;
+        let old = available(&mouse.buttons).ok_or("无法读取鼠标按键设置")?;
         let left = [1, 1, 0];
         if !buttons.contains(&left) {
-            return Err("В профиле должна остаться кнопка левого щелчка".into());
+            return Err("配置中必须保留一个执行左键单击的按键".into());
         }
         let mut order: Vec<_> = old
             .iter()

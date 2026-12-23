@@ -59,7 +59,7 @@ impl Journal {
     pub fn export(&self, destination: &Path) -> Result<PathBuf> {
         let path = self.current.as_ref().map_err(Clone::clone)?;
         if let Some(error) = &self.last_error {
-            return Err(format!("Не удалось записать журнал ({error})"));
+            return Err(format!("无法写入日志（{error}）"));
         }
         let mut entries = Vec::new();
         for source in [path.with_extension("previous.log"), path.clone()] {
@@ -70,7 +70,7 @@ impl Journal {
                         .ok()
                         .is_some_and(|dest| source.canonicalize().ok().as_ref() == Some(&dest))
                     {
-                        return Err("Выберите отдельный файл для выгрузки журнала".into());
+                        return Err("请选择单独的文件保存导出的日志".into());
                     }
                     file.take(MAX_BYTES + 1)
                         .read_to_end(&mut entries)
@@ -81,7 +81,7 @@ impl Journal {
             }
         }
         crate::profiles::write_atomic(destination, &entries)
-            .map_err(|error| format!("Не удалось выгрузить журнал ({error})"))?;
+            .map_err(|error| format!("无法导出日志（{error}）"))?;
         Ok(destination.to_owned())
     }
 }
@@ -104,15 +104,9 @@ fn append(path: &Path, entry: &[u8], limit: u64) -> io::Result<()> {
 pub fn outcome<T>(result: &Result<T>) -> &'static str {
     match result {
         Ok(_) => "ok",
-        Err(error) if error.contains("Нет ответа") || error.contains("не ответи") => {
-            "timeout"
-        }
-        Err(error)
-            if error.contains("не удалось открыть") || error.contains("Не удалось открыть") =>
-        {
-            "open_failed"
-        }
-        Err(error) if error.contains("CRC") || error.contains("Контрольная сумма") => {
+        Err(error) if error.contains("未响应") => "timeout",
+        Err(error) if error.contains("无法打开") => "open_failed",
+        Err(error) if error.contains("CRC") || error.contains("校验和") => {
             "checksum_failed"
         }
         Err(_) => "error",

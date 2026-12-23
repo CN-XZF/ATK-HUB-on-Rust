@@ -31,6 +31,7 @@ pub const ERROR: Color32 = Color32::from_rgb(240, 88, 88);
 pub const ERROR_BG: Color32 = Color32::from_rgb(46, 24, 26);
 
 pub fn configure(ctx: &egui::Context) {
+    const CHINESE_FONT: &str = "Noto Sans SC";
     let mut fonts = egui::FontDefinitions::default();
     for (name, file) in [
         (
@@ -40,6 +41,10 @@ pub fn configure(ctx: &egui::Context) {
         (
             "Source Sans 3 Semibold",
             include_bytes!("../assets/SourceSans3-Semibold.ttf").as_slice(),
+        ),
+        (
+            CHINESE_FONT,
+            include_bytes!("../assets/noto-sans-sc.ttf").as_slice(),
         ),
     ] {
         fonts
@@ -59,6 +64,13 @@ pub fn configure(ctx: &egui::Context) {
     fonts
         .families
         .insert(semibold(), vec!["Source Sans 3 Semibold".into()]);
+    for family in [FontFamily::Proportional, FontFamily::Monospace, semibold()] {
+        fonts
+            .families
+            .entry(family)
+            .or_default()
+            .push(CHINESE_FONT.into());
+    }
     ctx.set_fonts(fonts);
 
     let mut style = (*ctx.style()).clone();

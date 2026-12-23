@@ -35,7 +35,7 @@ pub enum Response {
 
 pub fn run(device: &Device, command: Command) -> Result<Response> {
     if !device.is_hfd() {
-        return Err("Поклавишная подсветка недоступна для этой модели".into());
+        return Err("此型号不支持单键灯光".into());
     }
     let session = Session::open(device)?;
     match command {
@@ -58,7 +58,7 @@ pub fn apply(device: &Device, session: &Session, edits: &[Edit]) -> Result<()> {
     } in edits
     {
         if row >= ROWS || column >= COLS || !keymap::valid_position(0, row, column, a98) {
-            return Err("Эта позиция отсутствует в раскладке".into());
+            return Err("布局中没有此位置".into());
         }
         let start = column / BLOCK * BLOCK;
         let (_, new) = match blocks.entry((row, start)) {
@@ -72,7 +72,7 @@ pub fn apply(device: &Device, session: &Session, edits: &[Edit]) -> Result<()> {
         let current = &mut new[offset..offset + 3];
         if current != updated {
             if current != saved {
-                return Err("Цвет клавиши изменился. Считайте подсветку заново.".into());
+                return Err("按键颜色已更改，请重新读取灯光设置。".into());
             }
             current.copy_from_slice(&updated);
         }
@@ -101,9 +101,9 @@ pub fn apply(device: &Device, session: &Session, edits: &[Edit]) -> Result<()> {
         restored &= save(session, device).is_ok();
         restored &= verify(session, blocks[..attempted].iter().map(|(old, _)| old)).is_ok();
         return Err(if restored {
-            format!("{error}. Прежние цвета восстановлены.")
+            format!("{error}。已恢复原有颜色。")
         } else {
-            format!("{error}. Считайте подсветку заново, чтобы проверить цвета.")
+            format!("{error}。请重新读取灯光设置以确认颜色。")
         });
     }
     Ok(())
@@ -152,7 +152,7 @@ fn read_block(session: &Session, row: u8, column: u8) -> Result<Packet> {
         let position = rgb_offset(index) - 1;
         payload[position] != request[position]
     }) {
-        return Err("Клавиатура вернула неожиданные адреса светодиодов".into());
+        return Err("键盘返回了意外的 LED 地址".into());
     }
     Ok(payload)
 }
@@ -173,7 +173,7 @@ fn verify<'a>(session: &Session, blocks: impl Iterator<Item = &'a Packet>) -> Re
     for block in blocks {
         let end = rgb_offset((COLS - block[3]).min(BLOCK)) - 1;
         if read_block(session, block[2], block[3])?[5..end] != block[5..end] {
-            return Err("Клавиатура вернула другие цвета".into());
+            return Err("键盘返回的颜色与设定值不一致".into());
         }
     }
     Ok(())
@@ -216,15 +216,15 @@ impl Editor {
         theme::panel()
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                ui.label(theme::heading("Цвет отдельных клавиш", 19.0));
+                ui.label(theme::heading("单键颜色", 19.0));
                 ui.label(
-                    RichText::new("Рисунок отображается в режиме «Пользовательский рисунок».")
+                    RichText::new("图案会在「自定义图案」模式下显示。")
                         .size(13.0)
                         .color(TEXT_SECONDARY),
                 );
                 ui.add_space(4.0);
                 let pending = self.dirty();
-                if theme::action_compact(ui, "Считать рисунок", Some(Icon::Reload), false, !pending)
+                if theme::action_compact(ui, "读取图案", Some(Icon::Reload), false, !pending)
                     .clicked()
                 {
                     return Some(Command::Read);
@@ -303,8 +303,8 @@ impl Editor {
                     );
                     let dirty = original != self.draft;
                     let apply =
-                        theme::action(ui, "Применить", Some(Icon::Check), true, dirty).clicked();
-                    if theme::action(ui, "Отменить", None, false, dirty).clicked() {
+                        theme::action(ui, "应用", Some(Icon::Check), true, dirty).clicked();
+                    if theme::action(ui, "取消", None, false, dirty).clicked() {
                         self.draft = original;
                     }
                     apply.then_some(Command::Apply(Edit {

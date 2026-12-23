@@ -53,10 +53,10 @@ fn main() -> eframe::Result {
                 );
                 if device.kind == devices::Kind::Receiver {
                     println!(
-                        "Бренд приёмника: {}",
+                        "接收器品牌：{}",
                         device
                             .receiver_brand
-                            .map_or("не определён", devices::Brand::label)
+                            .map_or("未知", devices::Brand::label)
                     );
                 }
                 if device.has_settings() && device.kind != devices::Kind::Headset {
@@ -65,10 +65,10 @@ fn main() -> eframe::Result {
                 if device.is_hfd() && std::env::args().any(|arg| arg == "--key-colors") {
                     match custom_light::run(&device, custom_light::Command::Read) {
                         Ok(custom_light::Response::Read(colors)) => {
-                            println!("Поклавишная подсветка: {} позиций матрицы", colors.len());
+                            println!("单键灯光：{} 个矩阵位置", colors.len());
                         }
                         Ok(custom_light::Response::Applied(_)) => unreachable!(),
-                        Err(error) => eprintln!("Поклавишная подсветка: {error}"),
+                        Err(error) => eprintln!("单键灯光：{error}"),
                     }
                 }
             }

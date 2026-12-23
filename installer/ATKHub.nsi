@@ -18,7 +18,7 @@ InstallDir "$LOCALAPPDATA\Programs\ATK Hub Rust"
 InstallDirRegKey HKCU "${KEY}" "InstallLocation"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APP}"
-VIAddVersionKey "FileDescription" "ATK Hub Rust Setup"
+VIAddVersionKey "FileDescription" "ATK Hub Rust 安装程序"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "ATK Hub Rust contributors"
 
@@ -26,13 +26,13 @@ VIAddVersionKey "LegalCopyright" "ATK Hub Rust contributors"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "Russian"
+!insertmacro MUI_LANGUAGE "SimpChinese"
 
 Function .onInit
   SetRegView 32
   SetShellVarContext current
   ${IfNot} ${AtLeastWin10}
-    MessageBox MB_OK|MB_ICONSTOP "Для ATK Hub Rust нужна Windows 10 или новее." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "ATK Hub Rust 需要 Windows 10 或更高版本。" /SD IDOK
     SetErrorLevel 1
     Abort
   ${EndIf}
@@ -48,6 +48,7 @@ Section "ATK Hub Rust"
   ${EndIf}
   IfErrors failed
   File /oname=SourceSans3-LICENSE.txt "..\assets\source-sans-license.txt"
+  File /oname=NotoSansSC-OFL.txt "..\assets\noto-sans-sc-OFL.txt"
   IfErrors failed
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   IfErrors failed
@@ -61,7 +62,7 @@ Section "ATK Hub Rust"
   WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
   IfErrors failed done
 failed:
-  MessageBox MB_OK|MB_ICONSTOP "Установка прервана. Если ATK Hub Rust открыт, закройте его и повторите установку." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "安装已中止。如果 ATK Hub Rust 正在运行，请关闭后重试。" /SD IDOK
   SetErrorLevel 1
   Abort
 done:
@@ -77,13 +78,14 @@ Section "Uninstall"
   Delete "$INSTDIR\${EXE}"
   IfErrors busy
   Delete "$INSTDIR\SourceSans3-LICENSE.txt"
+  Delete "$INSTDIR\NotoSansSC-OFL.txt"
   Delete "$SMPROGRAMS\${APP}.lnk"
   DeleteRegKey HKCU "${KEY}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Goto done
 busy:
-  MessageBox MB_OK|MB_ICONSTOP "Закройте ATK Hub Rust и снова запустите удаление." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "请关闭 ATK Hub Rust，然后重新卸载。" /SD IDOK
   SetErrorLevel 1
   Abort
 done:

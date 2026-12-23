@@ -153,9 +153,9 @@ impl Editor {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
                         for (mode, label) in [
-                            (Mode::Bindings, "Назначения"),
-                            (Mode::Macros, "Макросы"),
-                            (Mode::Tester, "Тест клавиш"),
+                            (Mode::Bindings, "按键功能"),
+                            (Mode::Macros, "宏"),
+                            (Mode::Tester, "按键测试"),
                         ] {
                             if theme::segmented_button(ui, self.mode == mode, label).clicked() {
                                 self.mode = mode;
@@ -199,7 +199,7 @@ impl Editor {
         let pending = self.binding_dirty(keymap);
         ui.add_enabled_ui(!pending, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Слой").size(13.5).color(TEXT_SECONDARY));
+                ui.label(RichText::new("按键层").size(13.5).color(TEXT_SECONDARY));
                 egui::ComboBox::from_id_salt("layout-layer")
                     .selected_text(LAYER_NAMES[usize::from(layer)])
                     .show_ui(ui, |ui| {
@@ -254,7 +254,7 @@ impl Editor {
         ui.add_space(6.0);
         let Some(key) = self.selected else {
             ui.label(
-                RichText::new("Выберите клавишу на раскладке, чтобы изменить её назначение.")
+                RichText::new("在布局中选择要修改功能的按键。")
                     .size(13.0)
                     .color(TEXT_SECONDARY),
             );
@@ -263,17 +263,17 @@ impl Editor {
         theme::divider(ui);
         let saved = keymap.get(layer, key);
         let binding = self.draft.get_or_insert(saved);
-        theme::setting_row(ui, &format!("Клавиша {}", key.label), None, |ui| {
+        theme::setting_row(ui, &format!("按键 {}", key.label), None, |ui| {
             egui::ComboBox::from_id_salt("key-action")
                 .selected_text(binding_name(*binding))
                 .width(200.0)
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(binding, 0, "Отключена");
-                    ui.selectable_value(binding, 1, "Прозрачная");
+                    ui.selectable_value(binding, 0, "已禁用");
+                    ui.selectable_value(binding, 1, "继承下层");
                     ui.selectable_value(
                         binding,
                         key.factory[usize::from(layer)],
-                        "Заводское назначение",
+                        "默认功能",
                     );
                     ui.separator();
                     for physical in layout_rows(keymap.a98).iter().flat_map(|row| row.iter()) {
@@ -290,7 +290,7 @@ impl Editor {
                             ui.selectable_value(
                                 binding,
                                 0x7700 + slot as u16,
-                                format!("Макрос M{}", slot + 1),
+                                format!("宏 M{}", slot + 1),
                             );
                         }
                     }
@@ -300,8 +300,8 @@ impl Editor {
         ui.horizontal(|ui| {
             let dirty = saved != *binding;
             let save =
-                theme::action(ui, "Применить", Some(theme::Icon::Check), true, dirty).clicked();
-            if theme::action(ui, "Отменить", None, false, dirty).clicked() {
+                theme::action(ui, "应用", Some(theme::Icon::Check), true, dirty).clicked();
+            if theme::action(ui, "取消", None, false, dirty).clicked() {
                 *binding = saved;
             }
             save.then_some(KeyChange {
@@ -341,7 +341,7 @@ impl Editor {
             self.pressed.clear();
         }
         ui.label(
-            RichText::new("Нажимайте клавиши при активном окне ATK Hub.")
+            RichText::new("请在 ATK Hub 窗口处于活动状态时按键。")
                 .size(13.0)
                 .color(TEXT_SECONDARY),
         );
@@ -376,7 +376,7 @@ impl Editor {
                 });
             });
         ui.add_space(6.0);
-        if theme::action(ui, "Очистить тест", None, false, !self.tested.is_empty()).clicked() {
+        if theme::action(ui, "清空测试结果", None, false, !self.tested.is_empty()).clicked() {
             self.tested.clear();
             self.pressed.clear();
         }
@@ -407,28 +407,28 @@ pub(crate) fn key_grid(ui: &mut Ui, a98: bool, mut draw: impl FnMut(&mut Ui, Phy
 }
 
 const MEDIA: [(u16, &str); 7] = [
-    (0x00AF, "Остановить воспроизведение"),
-    (0x00AC, "Предыдущий трек"),
-    (0x00AB, "Следующий трек"),
-    (0x00B0, "Воспроизведение / пауза"),
-    (0x00A8, "Выключить звук"),
-    (0x00AA, "Уменьшить громкость"),
-    (0x00A9, "Увеличить громкость"),
+    (0x00AF, "停止播放"),
+    (0x00AC, "上一曲"),
+    (0x00AB, "下一曲"),
+    (0x00B0, "播放 / 暂停"),
+    (0x00A8, "静音"),
+    (0x00AA, "降低音量"),
+    (0x00A9, "提高音量"),
 ];
 
 pub fn binding_name(value: u16) -> String {
     match value {
-        0 => return "Отключена".into(),
-        1 => return "Прозрачная".into(),
-        224 => return "Ctrl левый".into(),
-        225 => return "Shift левый".into(),
-        226 => return "Alt левый".into(),
-        227 => return "Win левый".into(),
-        228 => return "Ctrl правый".into(),
-        229 => return "Shift правый".into(),
-        230 => return "Alt правый".into(),
-        231 => return "Win правый".into(),
-        0x7700..=0x771f => return format!("Макрос M{}", (value & 0xff) + 1),
+        0 => return "已禁用".into(),
+        1 => return "继承下层".into(),
+        224 => return "左 Ctrl".into(),
+        225 => return "左 Shift".into(),
+        226 => return "左 Alt".into(),
+        227 => return "左 Win".into(),
+        228 => return "右 Ctrl".into(),
+        229 => return "右 Shift".into(),
+        230 => return "右 Alt".into(),
+        231 => return "右 Win".into(),
+        0x7700..=0x771f => return format!("宏 M{}", (value & 0xff) + 1),
         _ => {}
     }
     layout::ROWS

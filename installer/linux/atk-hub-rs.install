@@ -1,6 +1,6 @@
 post_install() {
     udevadm control --reload-rules || true
-    printf '%s\n' 'Переподключите устройство ATK/VXE, чтобы применить права доступа.'
+    printf '%s\n' '请重新连接 ATK/VXE 设备以应用访问权限。'
 }
 
 post_upgrade() {

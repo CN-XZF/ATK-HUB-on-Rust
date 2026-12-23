@@ -61,7 +61,7 @@ impl Range {
             || value.step == 0
             || value.step > value.max - value.min
         {
-            return Err("Клавиатура вернула неподдерживаемый диапазон хода".into());
+            return Err("键盘返回了不支持的键程范围".into());
         }
         Ok(value)
     }
@@ -93,13 +93,13 @@ pub struct Draft {
 }
 
 pub fn run(device: &Device, command: Command) -> Result<KeyState> {
-    let (rows, columns) = matrix(device).ok_or("Для этой клавиатуры настройки хода недоступны")?;
+    let (rows, columns) = matrix(device).ok_or("此键盘不支持键程设置")?;
     let position = match command {
         Command::Read(position) => position,
         Command::Write(state, _) => state.position,
     };
     if position.row >= rows || position.column >= columns {
-        return Err("Позиция за пределами матрицы клавиатуры".into());
+        return Err("所选位置超出键盘矩阵范围".into());
     }
     let session = Session::open(device)?;
     let limits = session.keyboard_read(&[2, 150, 36], 3)?;
@@ -111,13 +111,13 @@ pub fn run(device: &Device, command: Command) -> Result<KeyState> {
         dead_zone: read_dead_zone(&session).ok(),
     };
     if state.saved.actuation == 0 || state.saved.actuation > state.travel.max {
-        return Err("Клавиатура не подтвердила клавишу в этой позиции".into());
+        return Err("键盘未确认该位置的按键".into());
     }
     let Command::Write(expected, desired) = command else {
         return Ok(state);
     };
     if state != expected {
-        return Err("Параметры клавиши изменились. Считайте их заново.".into());
+        return Err("按键参数已更改，请重新读取。".into());
     }
     let old = state.saved;
     if old != desired.key {
@@ -131,7 +131,7 @@ pub fn run(device: &Device, command: Command) -> Result<KeyState> {
         for (before, after) in [(before.top, after.top), (before.bottom, after.bottom)] {
             if before != after && !state.rapid.permits(after) {
                 return Err(
-                    "Мёртвая зона выходит за поддерживаемый диапазон или не совпадает с шагом"
+                    "死区超出支持范围或不符合步进要求"
                         .into(),
                 );
             }
@@ -141,7 +141,7 @@ pub fn run(device: &Device, command: Command) -> Result<KeyState> {
     let result = write(&session, position, old, desired.key).and_then(|()| {
         if old != desired.key && read(&session, position)? != desired.key {
             return Err(
-                "Клавиатура вернула другие параметры Rapid Trigger или точки срабатывания".into(),
+                "键盘返回的快速触发或触发行程与设定值不一致".into(),
             );
         }
         if let Some((_, after)) = zones {
@@ -160,7 +160,7 @@ pub fn run(device: &Device, command: Command) -> Result<KeyState> {
         return Err(if restored {
             error
         } else {
-            format!("{error}. Не удалось подтвердить восстановление клавиши")
+            format!("{error}。无法确认按键设置已恢复")
         });
     }
     state.saved = desired.key;
@@ -175,7 +175,7 @@ fn read_dead_zone(session: &Session) -> Result<DeadZone> {
         bottom: word(&reply, 5),
     };
     if zone.top > 8000 || zone.bottom > 8000 {
-        return Err("Клавиатура вернула неверные мёртвые зоны".into());
+        return Err("键盘返回的死区值无效".into());
     }
     Ok(zone)
 }
@@ -185,7 +185,7 @@ fn write_dead_zone(session: &Session, zone: DeadZone) -> Result<()> {
     let [bh, bl] = zone.bottom.to_be_bytes();
     session.keyboard_matching(&[3, 150, 11, th, tl, bh, bl], 3)?;
     if read_dead_zone(session)? != zone {
-        return Err("Клавиатура вернула другие мёртвые зоны".into());
+        return Err("键盘返回的死区值与设定值不一致".into());
     }
     Ok(())
 }
@@ -193,13 +193,13 @@ fn write_dead_zone(session: &Session, zone: DeadZone) -> Result<()> {
 fn validate(old: Thresholds, desired: Thresholds, travel: Range, rapid: Range) -> Result<()> {
     if old.mode > 1 || desired.mode > 1 {
         return Err(
-            "Прошивка использует особый режим Rapid Trigger. Его настройка пока недоступна.".into(),
+            "固件使用特殊的快速触发模式，暂不支持调整。".into(),
         );
     }
     if (old.actuation != desired.actuation && !travel.permits(desired.actuation))
         || (desired.mode != 0 && (!rapid.permits(desired.press) || !rapid.permits(desired.release)))
     {
-        return Err("Значения выходят за диапазон или не совпадают с шагом клавиатуры".into());
+        return Err("数值超出范围或不符合键盘的步进要求".into());
     }
     Ok(())
 }
@@ -318,29 +318,29 @@ impl Editor {
         theme::panel()
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                ui.label(theme::heading("Точка срабатывания и Rapid Trigger", 19.0));
+                ui.label(theme::heading("触发行程与快速触发（Rapid Trigger）", 19.0));
                 ui.add_space(4.0);
                 let previous = self.position;
                 let clicked = ui
                     .horizontal_wrapped(|ui| {
                         ui.label(
-                            RichText::new("Позиция в матрице")
+                            RichText::new("矩阵位置")
                                 .size(13.5)
                                 .color(theme::TEXT_SECONDARY),
                         );
                         ui.add_enabled_ui(!self.dirty(), |ui| {
-                            dimension(ui, "analog-row", "Ряд", &mut self.position.row, rows);
+                            dimension(ui, "analog-row", "行", &mut self.position.row, rows);
                             dimension(
                                 ui,
                                 "analog-column",
-                                "Столбец",
+                                "列",
                                 &mut self.position.column,
                                 columns,
                             );
                         });
                         theme::action_compact(
                             ui,
-                            "Считать клавишу",
+                            "读取按键",
                             Some(theme::Icon::Reload),
                             false,
                             !self.dirty(),
@@ -358,7 +358,7 @@ impl Editor {
                 let Some((state, mut draft)) = self.state.zip(self.draft) else {
                     ui.label(
                         RichText::new(
-                            "Выберите ряд и столбец. Нумерация соответствует аппаратной матрице.",
+                            "请选择行和列，编号与硬件矩阵一致。",
                         )
                         .size(13.0)
                         .color(theme::TEXT_SECONDARY),
@@ -371,9 +371,9 @@ impl Editor {
                 let editable = state.saved.mode <= 1;
                 ui.add_enabled_ui(editable, |ui| {
                     let draft = &mut draft.key;
-                    distance(ui, "Точка срабатывания", &mut draft.actuation, state.travel);
+                    distance(ui, "触发行程", &mut draft.actuation, state.travel);
                     let mut enabled = draft.mode == 1;
-                    if theme::toggle(ui, &mut enabled, "Rapid Trigger").changed() {
+                    if theme::toggle(ui, &mut enabled, "快速触发（Rapid Trigger）").changed() {
                         draft.mode = enabled.into();
                         if enabled {
                             if !state.rapid.permits(draft.press) {
@@ -385,15 +385,15 @@ impl Editor {
                         }
                     }
                     if enabled {
-                        distance(ui, "Повторное нажатие", &mut draft.press, state.rapid);
-                        distance(ui, "Отпускание", &mut draft.release, state.rapid);
+                        distance(ui, "再次触发", &mut draft.press, state.rapid);
+                        distance(ui, "释放", &mut draft.release, state.rapid);
                     }
                 });
                 if let Some(zone) = &mut draft.dead_zone {
                     theme::divider(ui);
-                    theme::section_label(ui, "МЁРТВЫЕ ЗОНЫ КЛАВИАТУРЫ");
-                    distance(ui, "У верхней границы", &mut zone.top, state.rapid);
-                    distance(ui, "У нижней границы", &mut zone.bottom, state.rapid);
+                    theme::section_label(ui, "键盘死区");
+                    distance(ui, "顶部死区", &mut zone.top, state.rapid);
+                    distance(ui, "底部死区", &mut zone.bottom, state.rapid);
                 }
                 let validation = if draft.key != state.saved {
                     validate(state.saved, draft.key, state.travel, state.rapid)
@@ -410,13 +410,13 @@ impl Editor {
                     .horizontal_wrapped(|ui| {
                         let save = theme::action(
                             ui,
-                            "Применить",
+                            "应用",
                             Some(theme::Icon::Check),
                             true,
                             changed && validation.is_ok(),
                         )
                         .clicked();
-                        if theme::action(ui, "Отменить", None, false, changed).clicked() {
+                        if theme::action(ui, "取消", None, false, changed).clicked() {
                             draft = state.into();
                         }
                         save.then_some(Command::Write(state, draft))
@@ -524,21 +524,21 @@ fn travel_diagram(ui: &mut Ui, state: KeyState, draft: Draft) {
     painter.text(
         egui::pos2(track.left(), rect.top() + 12.0),
         Align2::LEFT_CENTER,
-        "0.00 мм",
+        "0.00 mm",
         font.clone(),
         theme::MUTED,
     );
     painter.text(
         egui::pos2(act_x.clamp(track.left() + 42.0, track.right() - 42.0), rect.top() + 12.0),
         Align2::CENTER_CENTER,
-        format!("{:.2} мм", f32::from(draft.key.actuation) / 1000.0),
+        format!("{:.2} mm", f32::from(draft.key.actuation) / 1000.0),
         font.clone(),
         theme::ACCENT,
     );
     painter.text(
         egui::pos2(track.right(), rect.top() + 12.0),
         Align2::RIGHT_CENTER,
-        format!("{:.2} мм", max_travel / 1000.0),
+        format!("{:.2} mm", max_travel / 1000.0),
         font,
         theme::MUTED,
     );
@@ -551,10 +551,10 @@ fn distance(ui: &mut Ui, title: &str, value: &mut u16, range: Range) {
                 .range(range.min..=range.max)
                 .clamp_existing_to_range(false)
                 .speed(range.step)
-                .custom_formatter(|value, _| format!("{:.3} мм", value / 1000.0))
+                .custom_formatter(|value, _| format!("{:.3} mm", value / 1000.0))
                 .custom_parser(|text| {
                     text.trim()
-                        .trim_end_matches("мм")
+                        .trim_end_matches("mm")
                         .trim()
                         .replace(',', ".")
                         .parse::<f64>()

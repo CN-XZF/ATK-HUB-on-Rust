@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=ATK Hub Rust
-Comment=Configure ATK and VXE peripherals
+Comment=配置 ATK 和 VXE 外设
 Exec=atk-hub-rs
 Icon=atk-hub-rs
 Terminal=false

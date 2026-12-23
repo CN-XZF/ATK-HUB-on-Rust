@@ -23,6 +23,8 @@ package() {
     install -Dm755 target/release/atk-hub-rs "$pkgdir/usr/bin/atk-hub-rs"
     install -Dm644 assets/app-icon.png "$pkgdir/usr/share/icons/hicolor/64x64/apps/atk-hub-rs.png"
     install -Dm644 installer/linux/atk-hub-rs.desktop "$pkgdir/usr/share/applications/atk-hub-rs.desktop"
+    install -Dm644 assets/source-sans-license.txt "$pkgdir/usr/share/licenses/$pkgname/SourceSans3-LICENSE.txt"
+    install -Dm644 assets/noto-sans-sc-OFL.txt "$pkgdir/usr/share/licenses/$pkgname/NotoSansSC-OFL.txt"
     install -d "$pkgdir/usr/lib/udev/rules.d"
     sh installer/linux/generate-udev-rules.sh > "$pkgdir/usr/lib/udev/rules.d/70-atk-hub-rs.rules"
 }

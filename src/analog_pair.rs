@@ -7,12 +7,12 @@ use eframe::egui::{self, RichText, Ui};
 
 const SLOT_COUNT: u8 = 20;
 const MODES: &[(u8, &str)] = &[
-    (0, "Выключено"),
-    (1, "Приоритет глубины (RS)"),
-    (2, "Последняя клавиша (SOCD)"),
-    (3, "Первая клавиша (SOCD)"),
-    (4, "Вторая клавиша (SOCD)"),
-    (5, "Нейтральный режим (SOCD)"),
+    (0, "关闭"),
+    (1, "按压深度优先（RS）"),
+    (2, "后按键优先（SOCD）"),
+    (3, "第一键优先（SOCD）"),
+    (4, "第二键优先（SOCD）"),
+    (5, "同时按下时中和（SOCD）"),
 ];
 type Report = [u8; 32];
 
@@ -46,32 +46,32 @@ pub enum Command {
 
 pub fn run(device: &Device, command: Command) -> Result<Slot> {
     let (rows, columns) =
-        analog::matrix(device).ok_or("Магнитные пары недоступны для этой модели")?;
+        analog::matrix(device).ok_or("此型号不支持磁轴配对功能")?;
     let session = Session::open(device)?;
     match command {
         Command::Read(slot) => read(&session, slot),
         Command::Apply(before, after) => {
             let slot = before.number;
             if read(&session, slot)?.raw[..24] != before.raw[..24] {
-                return Err("Настройки слота изменились. Считайте его заново.".into());
+                return Err("配对槽位的设置已更改，请重新读取。".into());
             }
             if before.pair().mode > 5
                 || after.mode > 5
                 || (before.pair().mode != 0 && before.raw[17] != 0)
             {
-                return Err("Редактор поддерживает пары RS и SOCD основного слоя".into());
+                return Err("编辑器支持主层的 RS 和 SOCD 按键配对".into());
             }
             if after.mode != 0 {
                 if after.first == after.second {
-                    return Err("Выберите две разные клавиши".into());
+                    return Err("请选择两个不同的按键".into());
                 }
                 for [row, col] in [after.first, after.second] {
                     if row >= rows || col >= columns {
-                        return Err("Клавиша за пределами матрицы".into());
+                        return Err("按键超出矩阵范围".into());
                     }
                     let reply = session.keyboard_read(&[2, 150, 3, row, col], 5)?;
                     if !(1..=8000).contains(&u16::from_be_bytes([reply[5], reply[6]])) {
-                        return Err("Клавиатура не подтвердила позицию клавиши".into());
+                        return Err("键盘未确认按键位置".into());
                     }
                 }
                 for other in (0..SLOT_COUNT).filter(|&id| id != slot) {
@@ -83,7 +83,7 @@ pub fn run(device: &Device, command: Command) -> Result<Slot> {
                             .iter()
                             .any(|key| *key == after.first || *key == after.second)
                     {
-                        return Err(format!("Клавиша уже входит в пару {}", other + 1));
+                        return Err(format!("该按键已用于第 {} 组配对", other + 1));
                     }
                 }
             }
@@ -100,7 +100,7 @@ pub fn run(device: &Device, command: Command) -> Result<Slot> {
                 if verified(result.pair(), after) {
                     Ok(result)
                 } else {
-                    Err("Клавиатура вернула другие параметры пары".into())
+                    Err("键盘返回的配对设置与设定值不一致".into())
                 }
             });
             match applied {
@@ -112,7 +112,7 @@ pub fn run(device: &Device, command: Command) -> Result<Slot> {
                     Err(if restored {
                         error
                     } else {
-                        format!("{error}. Считайте состояние пары заново.")
+                        format!("{error}。请重新读取配对状态。")
                     })
                 }
             }
@@ -126,7 +126,7 @@ fn verified(actual: Pair, desired: Pair) -> bool {
 
 fn read(session: &Session, slot: u8) -> Result<Slot> {
     if slot >= SLOT_COUNT {
-        return Err("Слот пары отсутствует".into());
+        return Err("配对槽位不存在".into());
     }
     let raw = session.keyboard_read(&[2, 150, 32, 0, 0, 1, slot, slot], 7)?;
     Ok(Slot { number: slot, raw })
@@ -162,12 +162,12 @@ impl Editor {
         theme::panel()
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                ui.label(theme::heading("Пары клавиш RS и SOCD", 19.0));
+                ui.label(theme::heading("RS 和 SOCD 按键配对", 19.0));
                 ui.add_space(4.0);
                 let before = self.slot;
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        RichText::new("Слот основного слоя")
+                        RichText::new("主层槽位")
                             .size(13.5)
                             .color(theme::TEXT_SECONDARY),
                     );
@@ -189,7 +189,7 @@ impl Editor {
                     }
                     if theme::action_compact(
                         ui,
-                        "Считать пару",
+                        "读取配对",
                         Some(theme::Icon::Reload),
                         false,
                         !self.dirty(),
@@ -205,13 +205,13 @@ impl Editor {
                     let slot = self.saved?;
                     if slot.pair().mode > 5 || (slot.pair().mode != 0 && slot.raw[17] != 0) {
                         ui.label(
-                            RichText::new("В слоте настроен другой режим или слой.")
+                            RichText::new("该槽位使用了其他模式或按键层。")
                                 .color(theme::TEXT_SECONDARY),
                         );
                         return None;
                     }
                     theme::divider(ui);
-                    theme::setting_row(ui, "Режим пары", None, |ui| {
+                    theme::setting_row(ui, "配对模式", None, |ui| {
                         egui::ComboBox::from_id_salt("magnetic-pair-mode")
                             .width(210.0)
                             .selected_text(MODES[usize::from(self.draft.mode)].1)
@@ -227,12 +227,12 @@ impl Editor {
                             .enumerate()
                         {
                             ui.push_id(index, |ui| {
-                                theme::setting_row(ui, &format!("Клавиша {}", index + 1), None, |ui| {
-                                    analog::dimension(ui, "row", "Ряд", &mut position[0], rows);
+                                theme::setting_row(ui, &format!("按键 {}", index + 1), None, |ui| {
+                                    analog::dimension(ui, "row", "行", &mut position[0], rows);
                                     analog::dimension(
                                         ui,
                                         "column",
-                                        "Столбец",
+                                        "列",
                                         &mut position[1],
                                         columns,
                                     );
@@ -246,7 +246,7 @@ impl Editor {
                         let valid = self.draft.mode == 0 || self.draft.first != self.draft.second;
                         if theme::action(
                             ui,
-                            "Применить",
+                            "应用",
                             Some(theme::Icon::Check),
                             true,
                             dirty && valid,
@@ -255,7 +255,7 @@ impl Editor {
                         {
                             return Some(Command::Apply(slot, self.draft));
                         }
-                        if theme::action(ui, "Отменить", None, false, dirty).clicked() {
+                        if theme::action(ui, "取消", None, false, dirty).clicked() {
                             self.draft = slot.pair();
                         }
                         None

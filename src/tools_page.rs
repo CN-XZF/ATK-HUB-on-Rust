@@ -54,23 +54,23 @@ impl Page {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::Firmware => "Прошивки",
-            Self::Display => "Дисплей",
-            Self::Audio => "Аудио",
-            Self::Games => "Игровые профили",
-            Self::Backups => "Резервные копии",
-            Self::Diagnostics => "Диагностика",
+            Self::Firmware => "固件",
+            Self::Display => "显示屏",
+            Self::Audio => "音频",
+            Self::Games => "游戏配置",
+            Self::Backups => "备份",
+            Self::Diagnostics => "诊断",
         }
     }
 
     pub fn subtitle(self) -> &'static str {
         match self {
-            Self::Firmware => "Проверка пакетов прошивок и обновление проводных мышей BitMouse",
-            Self::Display => "Загрузка изображений и синхронизация часов для экранов ATK и VXE",
-            Self::Audio => "Системная громкость, настройки гарнитуры N9 V2, эквалайзер и THX",
-            Self::Games => "Автоматическое переключение профилей при запуске и фокусе игр",
-            Self::Backups => "Экспорт, проверка, восстановление профилей и синхронизация через папку",
-            Self::Diagnostics => "Журнал событий HID и экспорт диагностического отчёта",
+            Self::Firmware => "验证固件包并更新有线 BitMouse 鼠标的固件",
+            Self::Display => "为 ATK 和 VXE 屏幕上传图片并同步时钟",
+            Self::Audio => "系统音量、N9 V2 耳机设置、均衡器及 THX",
+            Self::Games => "游戏启动或获得焦点时自动切换配置",
+            Self::Backups => "导出、验证和恢复配置，并通过同步文件夹进行同步",
+            Self::Diagnostics => "查看 HID 事件日志和导出诊断报告",
         }
     }
 
@@ -163,7 +163,7 @@ impl Tools {
         self.busy = requests.send(request).is_ok();
         self.hardware_writing = hardware_writing && self.busy;
         if !self.busy {
-            self.notice = Some(Err("Фоновый обработчик недоступен".into()));
+            self.notice = Some(Err("后台服务不可用".into()));
         }
     }
 
@@ -185,14 +185,14 @@ impl Tools {
             Event::Backup(result) => {
                 self.notice = Some(result.map(|value| match value {
                     profiles::Response::Exported(path) => {
-                        self.backup_message = Some(format!("Копия сохранена в {}", path.display()));
+                        self.backup_message = Some(format!("副本已保存至 {}", path.display()));
                     }
                     profiles::Response::Inspected(backup) => self.backup = Some(backup),
                     profiles::Response::Restored(count) => {
                         self.backup_message = Some(if count == 0 {
-                            "Настройки уже совпадают".into()
+                            "设置已一致".into()
                         } else {
-                            format!("Восстановлено настроек: {count}")
+                            format!("已恢复 {count} 项设置")
                         });
                     }
                 }))
@@ -271,7 +271,7 @@ impl Tools {
                     self.bands = None;
                 }
                 Ok(format!(
-                    "Профиль для {name} активен на {}",
+                    "{name} 的配置已在 {} 上启用",
                     activation.device.name
                 ))
             }
@@ -330,22 +330,22 @@ impl Tools {
 
     fn diagnostics(&mut self, ui: &mut Ui) -> Option<Request> {
         card(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(theme::heading(
-                    format!("ATK Hub Rust {}", crate::VERSION),
-                    19.0,
-                ));
-                theme::badge(ui, "DIAGNOSTICS", TEXT_SECONDARY, INSET, Some(BORDER));
-            });
+            ui.label(theme::heading(
+                format!("ATK Hub Rust {}", crate::VERSION),
+                19.0,
+            ));
             ui.add_space(4.0);
             match crate::diagnostics::path() {
                 Ok(path) => {
-                    theme::setting_row(ui, "Файл журнала", None, |ui| {
-                        ui.label(
-                            RichText::new(path.display().to_string())
-                                .size(13.0)
-                                .monospace()
-                                .color(TEXT_SECONDARY),
+                    theme::setting_row(ui, "日志文件", None, |ui| {
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(path.display().to_string())
+                                    .size(13.0)
+                                    .monospace()
+                                    .color(TEXT_SECONDARY),
+                            )
+                            .wrap(),
                         );
                     });
                 }
@@ -356,19 +356,19 @@ impl Tools {
                 theme::notice_banner(
                     ui,
                     false,
-                    &format!("Журнал сохранён в {}", path.display()),
+                    &format!("日志已保存至 {}", path.display()),
                 );
             }
             theme::divider(ui);
             if theme::action(
                 ui,
-                "Выгрузить журнал",
+                "导出日志",
                 Some(theme::Icon::Diagnostics),
                 true,
                 true,
             )
             .clicked()
-                && let Some(path) = file_dialog("Выгрузить журнал", Some(("Журнал", "log")))
+                && let Some(path) = file_dialog("导出日志", Some(("日志", "log")))
             {
                 self.log_exported = None;
                 return Some(Request::ExportLog(path));
@@ -379,7 +379,7 @@ impl Tools {
 
     fn backups(&mut self, ui: &mut Ui, selected: Option<&Device>) -> Option<Request> {
         let request = card(ui, |ui| {
-            ui.label(theme::heading("Настройки устройства", 19.0));
+            ui.label(theme::heading("设备设置", 19.0));
             ui.add_space(4.0);
             let device = selected.filter(|device| profiles::supported(device));
             if let Some(device) = device {
@@ -396,7 +396,7 @@ impl Tools {
             } else {
                 ui.label(
                     RichText::new(
-                        "Выберите совместимое устройство в боковой панели, затем вернитесь сюда.",
+                        "请先在侧边栏选择兼容的设备，再返回此处。",
                     )
                     .color(TEXT_SECONDARY),
                 );
@@ -408,7 +408,7 @@ impl Tools {
             ui.add_space(6.0);
             if theme::action(
                 ui,
-                "Экспортировать настройки",
+                "导出设置",
                 Some(theme::Icon::Backups),
                 false,
                 device.is_some(),
@@ -428,7 +428,7 @@ impl Tools {
             file_field(
                 ui,
                 &mut self.backup_path,
-                "Профиль .json или .bin для клавиатуры HFD",
+                "适用于 HFD 键盘的 .json 或 .bin 配置",
             );
             if old_path != self.backup_path {
                 self.backup = None;
@@ -436,7 +436,7 @@ impl Tools {
             ui.add_space(4.0);
             if theme::action(
                 ui,
-                "Проверить файл",
+                "验证文件",
                 None,
                 false,
                 !self.backup_path.trim().is_empty(),
@@ -457,7 +457,7 @@ impl Tools {
                 ui.label(RichText::new(backup.summary()).color(TEXT_SECONDARY));
                 if backup.original {
                     ui.label(
-                        RichText::new("Из .bin доступны параметры HFD, подсветка, обычные назначения и совместимые аппаратные макросы. Сложные комбинации требуют оригинального ATK Hub.")
+                        RichText::new("可从 .bin 导入 HFD 设置、灯光、常规按键功能和兼容的板载宏。复杂组合键需使用官方 ATK Hub。")
                             .size(12.5)
                             .color(MUTED),
                     );
@@ -468,13 +468,13 @@ impl Tools {
                     theme::notice_banner(
                         ui,
                         true,
-                        "Профиль относится к другой модели или протоколу.",
+                        "配置属于其他型号或协议。",
                     );
                 }
                 ui.add_space(4.0);
                 if theme::action(
                     ui,
-                    "Восстановить на устройство",
+                    "恢复到设备",
                     Some(theme::Icon::Check),
                     true,
                     target.is_some(),
@@ -497,9 +497,9 @@ impl Tools {
 
     fn cloud(&mut self, ui: &mut Ui, selected: Option<&Device>) -> Option<Request> {
         card(ui, |ui| {
-            ui.label(theme::heading("Облачная папка", 19.0));
+            ui.label(theme::heading("云同步文件夹", 19.0));
             ui.label(
-                RichText::new("Выберите папку, которую синхронизирует OneDrive или другой облачный клиент. Каждая выгрузка создаёт отдельную копию.")
+                RichText::new("请选择由 OneDrive 等云客户端同步的文件夹。每次导出都会创建独立副本。")
                     .size(13.0)
                     .color(TEXT_SECONDARY),
             );
@@ -507,17 +507,17 @@ impl Tools {
             ui.add_sized(
                 [ui.available_width(), 30.0],
                 egui::TextEdit::singleline(&mut self.sync_folder)
-                    .hint_text("Путь к облачной папке"),
+                    .hint_text("云同步文件夹路径"),
             );
             let selected = selected.filter(|device| profiles::supported(device));
             let available = selected.is_some() && !self.sync_folder.trim().is_empty();
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 let publish =
-                    theme::action(ui, "Сохранить копию", Some(theme::Icon::Check), true, available)
+                    theme::action(ui, "保存副本", Some(theme::Icon::Check), true, available)
                         .clicked();
                 let inspect =
-                    theme::action(ui, "Открыть последнюю копию", None, false, available).clicked();
+                    theme::action(ui, "打开最新副本", None, false, available).clicked();
                 if !publish && !inspect {
                     return None;
                 }
@@ -538,19 +538,19 @@ impl Tools {
 
     fn firmware(&mut self, ui: &mut Ui, selected: Option<&Device>) -> Option<Request> {
         card(ui, |ui| {
-            ui.label(theme::heading("Обновление прошивки", 19.0));
+            ui.label(theme::heading("固件更新", 19.0));
             ui.label(
-                RichText::new("Запись доступна для проводных мышей BitMouse с совместимым пакетом FWATKPAK. Для остальных форматов используйте центр ATK.")
+                RichText::new("支持将兼容的 FWATKPAK 固件写入有线 BitMouse 鼠标。其他格式请使用 ATK 官方更新中心。")
                     .size(13.0)
                     .color(TEXT_SECONDARY),
             );
             ui.hyperlink_to(
-                "Открыть официальный центр обновления",
+                "打开官方更新中心",
                 firmware::OFFICIAL_URL,
             );
             ui.add_space(6.0);
             let previous = self.firmware_path.clone();
-            file_field(ui, &mut self.firmware_path, "Путь к файлу прошивки");
+            file_field(ui, &mut self.firmware_path, "固件文件路径");
             if previous != self.firmware_path {
                 self.firmware = None;
                 self.firmware_confirmed = false;
@@ -559,7 +559,7 @@ impl Tools {
             ui.add_space(4.0);
             let request = theme::action(
                 ui,
-                "Проверить файл",
+                "验证文件",
                 Some(theme::Icon::Firmware),
                 true,
                 !self.firmware_path.trim().is_empty(),
@@ -576,20 +576,20 @@ impl Tools {
                 }
                 theme::inset_panel().show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
-                    theme::setting_row(ui, "Образ", None, |ui| {
+                    theme::setting_row(ui, "固件镜像", None, |ui| {
                         ui.label(
                             RichText::new(format!(
-                                "Версия 0x{:04X} · {} байт · разделов {}",
+                                "版本 0x{:04X} · {} 字节 · {} 个分区",
                                 package.version, package.size, package.sections
                             ))
                             .monospace()
                             .size(13.0),
                         );
                     });
-                    theme::setting_row(ui, "USB-идентификаторы", None, |ui| {
+                    theme::setting_row(ui, "USB 标识", None, |ui| {
                         ui.label(
                             RichText::new(format!(
-                                "Устройство {:04X}:{:04X} · загрузчик {:04X}:{:04X}",
+                                "设备 {:04X}:{:04X} · 引导程序 {:04X}:{:04X}",
                                 package.normal.0, package.normal.1, package.boot.0, package.boot.1
                             ))
                             .monospace()
@@ -597,7 +597,7 @@ impl Tools {
                         );
                     });
                     if let Some((cid, mid)) = package.model_id {
-                        theme::setting_row(ui, "Модель сенсора", None, |ui| {
+                        theme::setting_row(ui, "传感器型号", None, |ui| {
                             ui.label(
                                 RichText::new(format!("CID {cid} · MID {mid}"))
                                     .monospace()
@@ -605,12 +605,12 @@ impl Tools {
                             );
                         });
                     }
-                    theme::setting_row(ui, "Контрольная сумма", None, |ui| {
+                    theme::setting_row(ui, "校验和", None, |ui| {
                         ui.label(
                             RichText::new(if package.integrity {
-                                "Контрольные суммы совпадают"
+                                "校验和匹配"
                             } else {
-                                "Прочитан заголовок COMPX. Целостность содержимого требует проверки в центре ATK."
+                                "已读取 COMPX 标头。请在 ATK 更新中心验证内容的完整性。"
                             })
                             .size(13.0)
                             .color(if package.integrity { OK } else { TEXT_SECONDARY }),
@@ -622,7 +622,7 @@ impl Tools {
                     if package.matches(device) {
                         theme::badge(
                             ui,
-                            "USB-идентификатор выбранного устройства совпадает",
+                            "所选设备的 USB 标识匹配",
                             OK,
                             OK_BG,
                             Some(Color32::from_rgb(35, 78, 56)),
@@ -630,7 +630,7 @@ impl Tools {
                     } else {
                         theme::badge(
                             ui,
-                            "USB-идентификатор выбранного устройства отличается",
+                            "所选设备的 USB 标识不匹配",
                             ERROR,
                             ERROR_BG,
                             Some(Color32::from_rgb(92, 40, 44)),
@@ -645,14 +645,14 @@ impl Tools {
                             ui,
                             &mut self.firmware_confirmed,
                             &format!(
-                                "Прошивка предназначена для {}. Мышь подключена кабелем.",
+                                "此固件适用于 {}。鼠标已通过 USB 线连接。",
                                 device.name
                             ),
                         );
                         ui.add_space(6.0);
                         if theme::action(
                             ui,
-                            "Записать прошивку",
+                            "写入固件",
                             Some(theme::Icon::Check),
                             true,
                             self.firmware_confirmed,
@@ -682,7 +682,7 @@ impl Tools {
     fn display(&mut self, ui: &mut Ui, devices: &[Device]) -> Option<Request> {
         let dock = card(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label(theme::heading("Изображение док-станции", 19.0));
+                ui.label(theme::heading("底座屏幕图像", 19.0));
                 theme::badge(
                     ui,
                     "320 × 172 · PNG, JPEG, BMP",
@@ -703,13 +703,13 @@ impl Tools {
             let connected = self.display_device == devices::DISPLAY_PRODUCT;
             if !connected {
                 ui.label(
-                    RichText::new("Подключите док-станцию, чтобы читать и записывать изображение.")
+                    RichText::new("连接底座后即可读取或写入图像。")
                         .size(13.0)
                         .color(MUTED),
                 );
             }
             ui.add_space(4.0);
-            file_field(ui, &mut self.image_path, "Путь к изображению");
+            file_field(ui, &mut self.image_path, "图像文件路径");
             let slot = |sleep| {
                 if sleep {
                     display::Slot::Sleep
@@ -722,7 +722,7 @@ impl Tools {
             ui.horizontal_wrapped(|ui| {
                 if theme::action_compact(
                     ui,
-                    "Предпросмотр",
+                    "预览",
                     None,
                     false,
                     !self.image_path.trim().is_empty(),
@@ -744,10 +744,10 @@ impl Tools {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 2.0;
-                            if theme::segmented_button(ui, !self.screen_slot, "Запуск").clicked() {
+                            if theme::segmented_button(ui, !self.screen_slot, "启动").clicked() {
                                 self.screen_slot = false;
                             }
-                            if theme::segmented_button(ui, self.screen_slot, "Сон").clicked() {
+                            if theme::segmented_button(ui, self.screen_slot, "休眠").clicked() {
                                 self.screen_slot = true;
                             }
                         });
@@ -755,7 +755,7 @@ impl Tools {
                 let target = slot(self.screen_slot);
                 if theme::action_compact(
                     ui,
-                    "Считать с дисплея",
+                    "从显示屏读取",
                     Some(theme::Icon::Reload),
                     false,
                     connected,
@@ -769,7 +769,7 @@ impl Tools {
                 }
                 if theme::action_compact(
                     ui,
-                    "Записать в выбранный слот",
+                    "写入所选槽位",
                     Some(theme::Icon::Check),
                     true,
                     connected && !self.screen_data.is_empty(),
@@ -810,7 +810,7 @@ impl Tools {
                 self.progress = 0;
             } else if self.progress == 100 && self.notice.as_ref().is_some_and(Result::is_ok) {
                 ui.add_space(4.0);
-                theme::notice_banner(ui, false, "Передача завершена");
+                theme::notice_banner(ui, false, "传输完成");
             }
             request
         });
@@ -821,7 +821,7 @@ impl Tools {
     fn vxe_display(&mut self, ui: &mut Ui, devices: &[Device]) -> Option<Request> {
         card(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label(theme::heading("Экран VXE V75 PRO", 19.0));
+                ui.label(theme::heading("VXE V75 PRO 屏幕", 19.0));
                 theme::badge(
                     ui,
                     "320 × 172 · PNG, JPEG, BMP",
@@ -836,13 +836,13 @@ impl Tools {
             let device = choices.next().filter(|_| choices.next().is_none());
             if device.is_none() {
                 ui.label(
-                    RichText::new("Подключите одну клавиатуру VXE V75 PRO кабелем.")
+                    RichText::new("请通过 USB 线连接一把 VXE V75 PRO 键盘。")
                         .size(13.0)
                         .color(TEXT_SECONDARY),
                 );
             }
             ui.add_space(4.0);
-            if theme::action_compact(ui, "Синхронизировать часы", None, false, device.is_some())
+            if theme::action_compact(ui, "同步时钟", None, false, device.is_some())
                 .clicked()
             {
                 self.vxe_complete = false;
@@ -853,22 +853,22 @@ impl Tools {
                 ));
             }
             theme::divider(ui);
-            ui.label(RichText::new("Заставки экрана (3 слота)").color(TEXT_SECONDARY));
+            ui.label(RichText::new("屏幕壁纸（3 个槽位）").color(TEXT_SECONDARY));
             for (index, image) in self.vxe_images.iter_mut().enumerate() {
                 ui.push_id(index, |ui| {
-                    file_field(ui, image, &format!("Заставка {}", index + 1))
+                    file_field(ui, image, &format!("壁纸 {}", index + 1))
                 });
             }
             ui.add_space(4.0);
             theme::toggle(
                 ui,
                 &mut self.vxe_confirmed,
-                "Заменить все заставки на экране клавиатуры",
+                "替换键盘屏幕中的所有壁纸",
             );
             ui.add_space(4.0);
             if theme::action(
                 ui,
-                "Записать три заставки",
+                "写入三张壁纸",
                 Some(theme::Icon::Check),
                 true,
                 device.is_some()
@@ -888,7 +888,7 @@ impl Tools {
             }
             if self.vxe_complete {
                 ui.add_space(4.0);
-                theme::notice_banner(ui, false, "Дисплей подтвердил передачу");
+                theme::notice_banner(ui, false, "显示屏已确认传输");
             }
             None
         })
@@ -902,9 +902,9 @@ impl Tools {
     ) -> Option<Request> {
         let mut request = card(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label(theme::heading("Системный звук", 19.0));
+                ui.label(theme::heading("系统声音", 19.0));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    theme::action_compact(ui, "Обновить", Some(theme::Icon::Reload), false, true)
+                    theme::action_compact(ui, "刷新", Some(theme::Icon::Reload), false, true)
                         .clicked()
                 })
                 .inner
@@ -915,8 +915,8 @@ impl Tools {
                 let saved = self.mixer.as_ref()?;
                 let mut change = None;
                 for (index, (title, endpoint)) in [
-                    ("Динамики по умолчанию", audio::Endpoint::Output),
-                    ("Микрофон по умолчанию", audio::Endpoint::Input),
+                    ("默认扬声器", audio::Endpoint::Output),
+                    ("默认麦克风", audio::Endpoint::Input),
                 ]
                 .into_iter()
                 .enumerate()
@@ -930,10 +930,10 @@ impl Tools {
                                             format!("{:.0}%", value * 100.0)
                                         }),
                                 );
-                                theme::toggle(ui, &mut draft.muted, "Без звука");
+                                theme::toggle(ui, &mut draft.muted, "静音");
                                 if theme::action_compact(
                                     ui,
-                                    "Применить",
+                                    "应用",
                                     Some(theme::Icon::Check),
                                     true,
                                     draft != previous,
@@ -978,14 +978,14 @@ impl Tools {
         card(ui, |ui| {
             ui.label(theme::heading("THX Spatial Audio", 19.0));
             ui.label(
-                RichText::new("Использует установленный драйвер THX для N9 V2 Ultimate.")
+                RichText::new("使用已安装的 N9 V2 Ultimate THX 驱动。")
                     .size(13.0)
                     .color(TEXT_SECONDARY),
             );
             ui.add_space(4.0);
             if theme::action_compact(
                 ui,
-                "Считать параметры THX",
+                "读取 THX 设置",
                 Some(theme::Icon::Reload),
                 false,
                 true,
@@ -1001,22 +1001,22 @@ impl Tools {
                 .map(|(_, status)| status)?;
             if !status.active {
                 ui.label(
-                    RichText::new("Выход гарнитуры не активен в службе THX.")
+                    RichText::new("THX 服务中的耳机输出未启用。")
                         .color(TEXT_SECONDARY),
                 );
                 return None;
             }
             theme::divider(ui);
             let mut enabled = status.render;
-            if theme::toggle(ui, &mut enabled, "Обработка THX").changed() {
+            if theme::toggle(ui, &mut enabled, "THX 处理").changed() {
                 return Some(Request::Thx(product, thx::Command::Render(enabled)));
             }
             let mut spatial = status.spatial;
-            if theme::toggle(ui, &mut spatial, "Пространственный звук").changed() {
+            if theme::toggle(ui, &mut spatial, "空间音频").changed() {
                 return Some(Request::Thx(product, thx::Command::Spatial(spatial)));
             }
             let mut selected = status.selected.as_str();
-            theme::setting_row(ui, "Пресет THX", None, |ui| {
+            theme::setting_row(ui, "THX 预设", None, |ui| {
                 egui::ComboBox::from_id_salt("thx-preset")
                     .width(200.0)
                     .selected_text(selected)
@@ -1037,7 +1037,7 @@ impl Tools {
         devices: &[Device],
         photos: &mut device_photos::Library,
     ) -> Option<Request> {
-        ui.label(theme::heading("Гарнитура ATK N9 V2", 19.0));
+        ui.label(theme::heading("ATK N9 V2 耳机", 19.0));
         let choices: Vec<_> = devices
             .iter()
             .filter(|device| device.driver == Some(Driver::Bolutek))
@@ -1053,7 +1053,7 @@ impl Tools {
         if choices.is_empty() {
             ui.label(
                 RichText::new(
-                    "Подключите Ultimate, Pro или Ultra, чтобы открыть настройки гарнитуры.",
+                    "连接 Ultimate、Pro 或 Ultra 后即可配置耳机。",
                 )
                 .size(13.0)
                 .color(TEXT_SECONDARY),
@@ -1088,7 +1088,7 @@ impl Tools {
         ui.add_space(6.0);
         let read = theme::action_compact(
             ui,
-            "Считать настройки",
+            "读取设置",
             Some(theme::Icon::Reload),
             false,
             true,
@@ -1104,9 +1104,9 @@ impl Tools {
             match status.battery {
                 Some(value) => {
                     let label = format!(
-                        "Заряд {value}%{}",
+                        "电量 {value}%{}",
                         if status.charging {
-                            " · заряжается"
+                            " · 正在充电"
                         } else {
                             ""
                         }
@@ -1120,12 +1120,12 @@ impl Tools {
                     );
                 }
                 None => {
-                    theme::badge(ui, "Гарнитура не в сети", TEXT_SECONDARY, INSET, Some(BORDER));
+                    theme::badge(ui, "耳机离线", TEXT_SECONDARY, INSET, Some(BORDER));
                 }
             }
             theme::badge(
                 ui,
-                &format!("Прошивка {version}"),
+                &format!("固件 {version}"),
                 TEXT_SECONDARY,
                 INSET,
                 Some(BORDER),
@@ -1133,9 +1133,9 @@ impl Tools {
             theme::badge(
                 ui,
                 if status.surround {
-                    "Режим 7.1 активен"
+                    "7.1 模式已开启"
                 } else {
-                    "Режим 7.1 выключен"
+                    "7.1 模式已关闭"
                 },
                 if status.surround { OK } else { MUTED },
                 if status.surround { OK_BG } else { INSET },
@@ -1148,7 +1148,7 @@ impl Tools {
             if let Some(value) = options(
                 ui,
                 "headset-eq",
-                "Эквалайзер",
+                "均衡器",
                 status.eq,
                 &[
                     (0, game::AUDIO_PROFILES[0]),
@@ -1161,24 +1161,24 @@ impl Tools {
             if let Some(value) = options(
                 ui,
                 "headset-timer",
-                "Таймер отключения",
+                "关机计时",
                 status.timer,
                 &[
-                    (1, "10 минут"),
-                    (2, "20 минут"),
-                    (4, "30 минут"),
-                    (9, "60 минут"),
-                    (255, "Без таймера"),
+                    (1, "10 分钟"),
+                    (2, "20 分钟"),
+                    (4, "30 分钟"),
+                    (9, "60 分钟"),
+                    (255, "关闭计时"),
                 ],
             ) {
                 command = Some(audio::Command::Timer(value));
             }
             let mut spatial = status.spatial;
-            if theme::toggle(ui, &mut spatial, "Пространственный звук гарнитуры").changed() {
+            if theme::toggle(ui, &mut spatial, "耳机空间音频").changed() {
                 command = Some(audio::Command::Spatial(spatial));
             }
             let mut enabled = status.sidetone;
-            if theme::toggle(ui, &mut enabled, "Прослушивание микрофона").changed() {
+            if theme::toggle(ui, &mut enabled, "麦克风监听").changed() {
                 command = Some(audio::Command::Sidetone(
                     enabled,
                     if enabled {
@@ -1192,13 +1192,13 @@ impl Tools {
                 && let Some(value) = options(
                     ui,
                     "sidetone",
-                    "Уровень прослушивания",
+                    "监听音量",
                     status.sidetone_volume,
                     &[
-                        (1, "Уровень 1"),
-                        (2, "Уровень 2"),
-                        (3, "Уровень 3"),
-                        (4, "Уровень 4"),
+                        (1, "1 档"),
+                        (2, "2 档"),
+                        (3, "3 档"),
+                        (4, "4 档"),
                     ],
                 )
             {
@@ -1212,7 +1212,7 @@ impl Tools {
                         .map(|(value, title)| (*value, title.as_str()))
                         .collect();
                     if let Some(value) =
-                        options(ui, "headset-prompt", "Громкость подсказок", *saved, &levels)
+                        options(ui, "headset-prompt", "提示音音量", *saved, &levels)
                     {
                         command = Some(audio::Command::Prompt(value));
                     }
@@ -1224,7 +1224,7 @@ impl Tools {
             theme::divider(ui);
             if theme::action_compact(
                 ui,
-                "Считать 10 полос эквалайзера",
+                "读取 10 段均衡器",
                 Some(theme::Icon::Reload),
                 false,
                 true,
@@ -1333,14 +1333,14 @@ impl Tools {
             ui.add(
                 egui::DragValue::new(&mut draft.hz)
                     .range(20..=20_000)
-                    .suffix(" Гц"),
+                    .suffix(" Hz"),
             );
             ui.add(
                 egui::DragValue::new(&mut draft.gain)
                     .range(-200..=200)
-                    .custom_formatter(|gain, _| format!("{:.1} дБ", gain / 10.0))
+                    .custom_formatter(|gain, _| format!("{:.1} dB", gain / 10.0))
                     .custom_parser(|gain| {
-                        gain.trim_end_matches(" дБ")
+                        gain.trim_end_matches(" dB")
                             .parse::<f64>()
                             .ok()
                             .map(|gain| gain * 10.0)
@@ -1360,15 +1360,15 @@ impl Tools {
             if let Some(value) = options(
                 ui,
                 "band-filter",
-                "Фильтр",
+                "滤波器",
                 draft.filter,
                 &[
-                    (0, "Выключен"),
-                    (1, "Пиковый"),
-                    (2, "ФВЧ"),
-                    (3, "ФНЧ"),
-                    (4, "Низкая полка"),
-                    (5, "Высокая полка"),
+                    (0, "关闭"),
+                    (1, "峰值"),
+                    (2, "高通"),
+                    (3, "低通"),
+                    (4, "低频搁架"),
+                    (5, "高频搁架"),
                 ],
             ) {
                 draft.filter = value;
@@ -1378,7 +1378,7 @@ impl Tools {
         ui.add_space(4.0);
         theme::action_compact(
             ui,
-            "Записать полосу",
+            "写入频段设置",
             Some(theme::Icon::Check),
             true,
             *draft != previous,
@@ -1389,15 +1389,15 @@ impl Tools {
 
     fn games(&mut self, ui: &mut Ui, devices: &[Device]) -> Option<Request> {
         card(ui, |ui| {
-            ui.label(theme::heading("Профиль для активной игры", 19.0));
+            ui.label(theme::heading("当前游戏的配置", 19.0));
             #[cfg(windows)]
             let automatic = true;
             #[cfg(target_os = "linux")]
             let automatic = game::automatic_profiles_available();
             let hint = if automatic {
-                "ATK Hub применяет назначение, когда игра получает фокус. Оставьте Hub запущенным во время игры."
+                "游戏获得焦点时，ATK Hub 会应用为它指定的配置。游戏期间请保持 Hub 运行。"
             } else {
-                "В этой сессии профиль можно активировать кнопкой «Применить». Автоматическое переключение доступно в X11."
+                "当前会话中可点击「应用」启用配置。X11 支持自动切换。"
             };
             ui.label(RichText::new(hint).size(13.0).color(TEXT_SECONDARY));
             if let Some(result) = &self.game_result {
@@ -1420,7 +1420,7 @@ impl Tools {
             if choices.is_empty() {
                 ui.label(
                     RichText::new(
-                        "Подключите совместимую мышь или гарнитуру, чтобы добавить назначение.",
+                        "连接兼容的鼠标或耳机后即可添加游戏配置。",
                     )
                     .color(TEXT_SECONDARY),
                 );
@@ -1436,8 +1436,8 @@ impl Tools {
                 let name = choices
                     .iter()
                     .find(|device| Some(device.id()) == self.game_product)
-                    .map_or("Устройство", |device| device.name.as_str());
-                theme::setting_row(ui, "Устройство", None, |ui| {
+                    .map_or("设备", |device| device.name.as_str());
+                theme::setting_row(ui, "设备", None, |ui| {
                     egui::ComboBox::from_id_salt("game-device")
                         .width(210.0)
                         .selected_text(name)
@@ -1466,14 +1466,14 @@ impl Tools {
                         .map(|(index, title)| (index as u8, title))
                         .collect();
                     if let Some(value) =
-                        options(ui, "game-profile", "Профиль", self.game_profile, &items)
+                        options(ui, "game-profile", "配置", self.game_profile, &items)
                     {
                         self.game_profile = value;
                     }
                     ui.add_space(4.0);
                     if theme::action(
                         ui,
-                        "Сохранить назначение",
+                        "保存关联",
                         Some(theme::Icon::Check),
                         true,
                         !self.game_path.trim().is_empty(),
@@ -1496,7 +1496,7 @@ impl Tools {
             }
             if !self.games.is_empty() {
                 theme::divider(ui);
-                theme::section_label(ui, "СОХРАНЁННЫЕ НАЗНАЧЕНИЯ");
+                theme::section_label(ui, "已保存的关联");
                 ui.add_space(4.0);
             }
             for (index, binding) in self.games.iter().enumerate() {
@@ -1534,7 +1534,7 @@ impl Tools {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if theme::action_compact(
                                     ui,
-                                    "Удалить",
+                                    "删除",
                                     Some(theme::Icon::Trash),
                                     false,
                                     true,
@@ -1548,7 +1548,7 @@ impl Tools {
                                 #[cfg(target_os = "linux")]
                                 if theme::action_compact(
                                     ui,
-                                    "Применить",
+                                    "应用",
                                     Some(theme::Icon::Check),
                                     false,
                                     device.is_some(),
@@ -1595,8 +1595,8 @@ fn file_field(ui: &mut Ui, value: &mut String, hint: &str) {
             [width, 30.0],
             egui::TextEdit::singleline(value).hint_text(hint),
         )
-        .on_hover_text("Можно перетащить файл в окно");
-        if theme::action_compact(ui, "Выбрать файл", Some(theme::Icon::Folder), false, true)
+        .on_hover_text("也可将文件拖到窗口中");
+        if theme::action_compact(ui, "选择文件", Some(theme::Icon::Folder), false, true)
             .clicked()
             && let Some(path) = choose_file(hint)
         {
@@ -1611,8 +1611,8 @@ pub(crate) fn choose_file(hint: &str) -> Option<PathBuf> {
 
 fn save_profile_file() -> Option<PathBuf> {
     file_dialog(
-        "Сохранить профиль устройства",
-        Some(("Профиль ATK Hub Rust", "json")),
+        "保存设备配置",
+        Some(("ATK Hub Rust 配置", "json")),
     )
 }
 
@@ -1634,7 +1634,7 @@ fn file_dialog(hint: &str, save: Option<(&str, &str)>) -> Option<PathBuf> {
             hwndOwner: GetActiveWindow(),
             lpstrFilter: save_filter
                 .as_ref()
-                .map_or(w!("Все файлы\0*.*\0\0"), |filter| {
+                .map_or(w!("所有文件\0*.*\0\0"), |filter| {
                     PCWSTR(filter.as_ptr())
                 }),
             lpstrDefExt: extension
@@ -1686,7 +1686,7 @@ fn device_picker(ui: &mut Ui, id: &str, devices: &[&Device], product: &mut Optio
     let name = devices
         .iter()
         .find(|device| Some(device.product) == *product)
-        .map_or("Устройство", |device| device.name.as_str());
+        .map_or("设备", |device| device.name.as_str());
     egui::ComboBox::from_id_salt(id)
         .selected_text(name)
         .show_ui(ui, |ui| {
@@ -1702,7 +1702,7 @@ fn options(ui: &mut Ui, id: &str, title: &str, previous: u8, choices: &[(u8, &st
         let label = choices
             .iter()
             .find_map(|&(code, title)| (code == value).then_some(title))
-            .map_or_else(|| format!("Код {value}"), str::to_owned);
+            .map_or_else(|| format!("代码 {value}"), str::to_owned);
         egui::ComboBox::from_id_salt(id)
             .width(200.0)
             .selected_text(label)

@@ -56,6 +56,7 @@ jobs:
           install -Dm644 installer/linux/atk-hub-rs.desktop "stage/${PKG_DIR}/atk-hub-rs.desktop"
           sh installer/linux/generate-udev-rules.sh > "stage/${PKG_DIR}/70-atk-hub-rs.rules"
           install -Dm644 assets/source-sans-license.txt "stage/${PKG_DIR}/SourceSans3-LICENSE.txt"
+          install -Dm644 assets/noto-sans-sc-OFL.txt "stage/${PKG_DIR}/NotoSansSC-OFL.txt"
           cat > "stage/${PKG_DIR}/README.txt" <<EOF
           ATK Hub Rust ${VERSION} (Linux x86_64)
 

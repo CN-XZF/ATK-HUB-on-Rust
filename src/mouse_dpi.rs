@@ -69,7 +69,7 @@ impl Model {
     pub fn encode(self, x: u32, y: u32) -> Result<Vec<u8>> {
         if !(self.min..=self.max).contains(&x) || !(self.min..=self.max).contains(&y) {
             return Err(format!(
-                "Для этой модели доступно {}–{} DPI",
+                "此型号支持 {}–{} DPI",
                 self.min, self.max
             ));
         }
@@ -155,12 +155,12 @@ impl Sensor {
             let narrow = |axis| {
                 u16::try_from(axis)
                     .map(u16::to_le_bytes)
-                    .map_err(|_| "Значение DPI не помещается в отчёт устройства".to_owned())
+                    .map_err(|_| "DPI 值超出设备报告的容量".to_owned())
             };
             return Ok([narrow(x)?, narrow(y)?].concat());
         }
         let invalid =
-            || "Значение DPI не поддерживается этим сенсором или не соответствует шагу".to_owned();
+            || "传感器不支持此 DPI 值，或数值不符合步进要求".to_owned();
         let mut data = if self == Self::Paw3955 {
             let axis = |value: u32| -> Option<([u8; 2], u8)> {
                 if !(1..=131_072).contains(&value) {
@@ -355,7 +355,7 @@ impl Editor {
         theme::divider(ui);
         let saved = config.stages[self.selected];
         let draft = self.draft.get_or_insert(saved);
-        theme::setting_row(ui, "DPI по X", None, |ui| {
+        theme::setting_row(ui, "X 轴 DPI", None, |ui| {
             ui.add(
                 egui::DragValue::new(&mut draft.x)
                     .range(config.model.min..=config.model.max)
@@ -363,7 +363,7 @@ impl Editor {
                     .speed(10),
             );
         });
-        theme::setting_row(ui, "DPI по Y", None, |ui| {
+        theme::setting_row(ui, "Y 轴 DPI", None, |ui| {
             ui.add(
                 egui::DragValue::new(&mut draft.y)
                     .range(config.model.min..=config.model.max)
@@ -371,7 +371,7 @@ impl Editor {
                     .speed(10),
             );
         });
-        theme::setting_row(ui, "Цвет индикатора", None, |ui| {
+        theme::setting_row(ui, "指示灯颜色", None, |ui| {
             ui.color_edit_button_srgb(&mut draft.color);
             ui.label(
                 RichText::new(format!(
@@ -397,13 +397,13 @@ impl Editor {
             let changed = *draft != saved;
             let save = theme::action(
                 ui,
-                "Применить",
+                "应用",
                 Some(theme::Icon::Check),
                 true,
                 changed && valid.is_ok(),
             )
             .clicked();
-            if theme::action(ui, "Отменить", None, false, changed).clicked() {
+            if theme::action(ui, "取消", None, false, changed).clicked() {
                 *draft = saved;
             }
             save.then_some(DpiChange {

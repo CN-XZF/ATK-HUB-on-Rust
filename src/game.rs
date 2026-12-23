@@ -24,12 +24,12 @@ use windows::{
     core::PWSTR,
 };
 
-pub const MOUSE_PROFILES: [&str; 4] = ["Профиль 1", "Профиль 2", "Профиль 3", "Профиль 4"];
-pub const AUDIO_PROFILES: [&str; 3] = ["Музыка", "Игра", "Пользовательский"];
+pub const MOUSE_PROFILES: [&str; 4] = ["配置 1", "配置 2", "配置 3", "配置 4"];
+pub const AUDIO_PROFILES: [&str; 3] = ["音乐", "游戏", "自定义"];
 #[cfg(windows)]
-pub const EXECUTABLE_HINT: &str = "Полный путь к EXE игры";
+pub const EXECUTABLE_HINT: &str = "游戏 EXE 的完整路径";
 #[cfg(target_os = "linux")]
-pub const EXECUTABLE_HINT: &str = "Полный путь к исполняемому файлу игры";
+pub const EXECUTABLE_HINT: &str = "游戏可执行文件的完整路径";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Binding {
@@ -85,9 +85,9 @@ pub fn install(binding: &Binding, devices: &[Device]) -> Result<Activation> {
         .filter(|device| device.id() == binding.id() && profiles(device).is_some());
     let device = matched
         .next()
-        .ok_or("Устройство для этого профиля отключено")?;
+        .ok_or("此配置对应的设备已断开")?;
     if matched.next().is_some() {
-        return Err("Подключено несколько одинаковых устройств для этого профиля".into());
+        return Err("此配置对应的同型号设备连接了多台".into());
     }
     let changed = match device.driver {
         Some(Driver::Compx | Driver::BitMouse | Driver::Holtek) => {
@@ -100,7 +100,7 @@ pub fn install(binding: &Binding, devices: &[Device]) -> Result<Activation> {
         Some(Driver::Bolutek) => {
             let audio::Response::Status(status) = audio::run(device.product, audio::Command::Read)?
             else {
-                return Err("Гарнитура не вернула параметры".into());
+                return Err("耳机未返回设置".into());
             };
             let changed = status.eq != binding.profile;
             if changed {
@@ -108,7 +108,7 @@ pub fn install(binding: &Binding, devices: &[Device]) -> Result<Activation> {
             }
             changed
         }
-        _ => return Err("Для этой модели нет переключаемых профилей".into()),
+        _ => return Err("此型号没有可切换的配置".into()),
     };
     Ok(Activation {
         device: device.clone(),
@@ -119,10 +119,10 @@ pub fn install(binding: &Binding, devices: &[Device]) -> Result<Activation> {
 pub(crate) fn config_path() -> Result<PathBuf> {
     static CONFIG: LazyLock<Result<PathBuf>> = LazyLock::new(|| {
         let executable = std::env::current_exe()
-            .map_err(|error| format!("Не удалось определить папку приложения ({error})"))?;
+            .map_err(|error| format!("无法定位应用程序文件夹（{error}）"))?;
         let directory = executable
             .parent()
-            .ok_or("Не удалось определить папку приложения")?;
+            .ok_or("无法定位应用程序文件夹")?;
         config_path_in(directory, data_directory().as_deref())
     });
     CONFIG.clone()
@@ -154,21 +154,21 @@ fn config_path_in(directory: &Path, data_directory: Option<&Path>) -> Result<Pat
         Ok(metadata) if metadata.is_file() => return Ok(directory.join("data").join("games.json")),
         Ok(_) => {
             return Err(format!(
-                "Маркер portable-режима должен быть файлом ({})",
+                "便携模式标记必须是文件（{}）",
                 marker.display()
             ));
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => {
             return Err(format!(
-                "Не удалось прочитать {} ({error})",
+                "无法读取 {}（{error}）",
                 marker.display()
             ));
         }
     }
     data_directory
         .map(|path| path.join("games.json"))
-        .ok_or_else(|| "Не удалось определить папку локальных данных".into())
+        .ok_or_else(|| "无法定位本地数据文件夹".into())
 }
 
 pub fn load() -> Result<Vec<Binding>> {
@@ -195,7 +195,7 @@ fn save_to(path: &Path, bindings: &[Binding]) -> Result<()> {
         check_binding(binding)?;
     }
     let to_string =
-        |error: std::io::Error| format!("Не удалось сохранить {} ({error})", path.display());
+        |error: std::io::Error| format!("无法保存 {}（{error}）", path.display());
     fs::create_dir_all(path.parent().unwrap()).map_err(to_string)?;
     let temp = path.with_extension(format!("{}.tmp", std::process::id()));
     let bytes = serde_json::to_vec_pretty(bindings).map_err(|error| error.to_string())?;
@@ -218,7 +218,7 @@ fn check_binding(binding: &Binding) -> Result<()> {
         return Err(EXECUTABLE_HINT.into());
     }
     if usize::from(binding.profile) >= profile_names(binding.id()).len() {
-        return Err("Выберите профиль из списка".into());
+        return Err("请从列表中选择配置".into());
     }
     Ok(())
 }

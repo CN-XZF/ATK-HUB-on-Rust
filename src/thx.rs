@@ -100,19 +100,19 @@ struct Selection {
 
 pub fn run(product: u16, command: Command) -> Result<Status> {
     if !supported(product) {
-        return Err("THX доступен для ATK N9 V2 Ultimate".into());
+        return Err("ATK N9 V2 Ultimate 支持 THX".into());
     }
-    let path = std::env::var_os("ProgramData").ok_or("Папка ProgramData недоступна")?;
+    let path = std::env::var_os("ProgramData").ok_or("ProgramData 文件夹不可用")?;
     let path = std::path::PathBuf::from(path).join("thx/atk_n9v2_ultimate/thx_properties.tcp");
     let mut contents = Vec::new();
     File::open(path)
         .and_then(|file| file.take(131_073).read_to_end(&mut contents))
-        .map_err(|_| "Установите и запустите официальный драйвер THX для N9 V2 Ultimate")?;
+        .map_err(|_| "请安装并运行 N9 V2 Ultimate 的官方 THX 驱动")?;
     if contents.len() > 131_072 {
-        return Err("Файл подключения THX слишком большой".into());
+        return Err("THX 连接配置文件过大".into());
     }
     let connection = serde_json::from_slice::<Connection>(&contents)
-        .map_err(|_| "Некорректная конфигурация службы THX")?;
+        .map_err(|_| "THX 服务配置无效")?;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -124,7 +124,7 @@ pub fn run(product: u16, command: Command) -> Result<Status> {
             return Ok(before);
         }
         if !before.active {
-            return Err("Служба THX не видит активный выход гарнитуры".into());
+            return Err("THX 服务未找到活动的耳机输出".into());
         }
         match &command {
             Command::Render(on) => set_property(&mut service, RENDER, *on).await?,
@@ -141,7 +141,7 @@ pub fn run(product: u16, command: Command) -> Result<Status> {
             }
             Command::Preset(id) => {
                 if !before.presets.contains(id) {
-                    return Err("Предустановка THX недоступна".into());
+                    return Err("THX 预设不可用".into());
                 }
                 let _: Empty = rpc(
                     &mut service,
@@ -164,22 +164,22 @@ pub fn run(product: u16, command: Command) -> Result<Status> {
             Command::Read => unreachable!(),
         };
         if !verified {
-            return Err("Служба THX вернула другие настройки".into());
+            return Err("THX 服务返回的设置与设定值不一致".into());
         }
         Ok(after)
     })
 }
 
 fn local_address(address: &str) -> Result<(&str, u16)> {
-    let (host, port) = address.rsplit_once(':').ok_or("Нет адреса службы THX")?;
+    let (host, port) = address.rsplit_once(':').ok_or("缺少 THX 服务地址")?;
     if !matches!(host, "localhost" | "127.0.0.1" | "[::1]") {
-        return Err("Служба THX должна работать на этом ПК".into());
+        return Err("THX 服务必须在本机运行".into());
     }
     let port = port
         .parse::<u16>()
         .ok()
         .filter(|port| *port != 0)
-        .ok_or("Неверный порт службы THX")?;
+        .ok_or("THX 服务端口无效")?;
     Ok((host.trim_matches(['[', ']']), port))
 }
 
@@ -191,13 +191,13 @@ async fn connect(connection: Connection) -> Result<Grpc<Channel>> {
             std::net::SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, port)),
         ],
         _ => vec![std::net::SocketAddr::new(
-            host.parse().map_err(|_| "Неверный адрес THX")?,
+            host.parse().map_err(|_| "THX 地址无效")?,
             port,
         )],
     };
     let host = host.to_owned();
     let cert = native_tls::Certificate::from_pem(connection.cert.as_bytes())
-        .map_err(|error| format!("Не удалось прочитать сертификат THX ({error})"))?;
+        .map_err(|error| format!("无法读取 THX 证书（{error}）"))?;
     let connector = native_tls::TlsConnector::builder()
         .disable_built_in_roots(true)
         .add_root_certificate(cert)
@@ -220,7 +220,7 @@ async fn connect(connection: Connection) -> Result<Grpc<Channel>> {
                 .negotiated_alpn()
                 .map_err(std::io::Error::other)?;
             if negotiated.as_deref() != Some(b"h2") {
-                return Err(std::io::Error::other("Служба THX не согласовала HTTP/2"));
+                return Err(std::io::Error::other("THX 服务未能协商 HTTP/2"));
             }
             Ok::<_, std::io::Error>(hyper_util::rt::TokioIo::new(socket))
         }
@@ -231,7 +231,7 @@ async fn connect(connection: Connection) -> Result<Grpc<Channel>> {
         .timeout(TIMEOUT)
         .connect_with_connector(service)
         .await
-        .map_err(|error| format!("Не удалось подключиться к службе THX ({error})"))?;
+        .map_err(|error| format!("无法连接 THX 服务（{error}）"))?;
     Ok(Grpc::new(channel).max_decoding_message_size(128 * 1024))
 }
 
@@ -249,7 +249,7 @@ where
         .unary(request, path, tonic_prost::ProstCodec::default())
         .await
         .map(|response| response.into_inner())
-        .map_err(|error| format!("Служба THX, {method} ({error})"))
+        .map_err(|error| format!("THX 服务调用 {method} 失败（{error}）"))
 }
 
 async fn property(service: &mut Grpc<Channel>, id: &str) -> Result<bool> {
@@ -265,7 +265,7 @@ async fn property(service: &mut Grpc<Channel>, id: &str) -> Result<bool> {
     value
         .value
         .filter(|_| value.kind == 1 && value.id == id)
-        .ok_or("Служба THX вернула неверный тип параметра".into())
+        .ok_or("THX 服务返回的参数类型无效".into())
 }
 
 async fn set_property(service: &mut Grpc<Channel>, id: &str, value: bool) -> Result<()> {
@@ -299,7 +299,7 @@ async fn status(service: &mut Grpc<Channel>) -> Result<Status> {
     )
     .await?;
     if endpoint.id != HEADPHONES {
-        return Err("Служба THX не обнаружила выход наушников".into());
+        return Err("THX 服务未检测到耳机输出".into());
     }
     let render = property(service, RENDER).await?;
     let spatial = property(service, SPATIAL).await?;

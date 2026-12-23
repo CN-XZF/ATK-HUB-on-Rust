@@ -21,15 +21,15 @@ const RESPONSE_TIMEOUT: Duration = Duration::from_millis(650);
 const KEYBOARD_READ_RETRIES: usize = 3;
 
 pub const KEYBOARD_RATES: &[(u8, &str)] =
-    &[(8, "125 Гц"), (4, "250 Гц"), (2, "500 Гц"), (1, "1 000 Гц")];
+    &[(8, "125 Hz"), (4, "250 Hz"), (2, "500 Hz"), (1, "1,000 Hz")];
 pub const MOUSE_RATES: &[(u8, &str)] = &[
-    (8, "125 Гц"),
-    (4, "250 Гц"),
-    (2, "500 Гц"),
-    (1, "1 000 Гц"),
-    (16, "2 000 Гц"),
-    (32, "4 000 Гц"),
-    (64, "8 000 Гц"),
+    (8, "125 Hz"),
+    (4, "250 Hz"),
+    (2, "500 Hz"),
+    (1, "1,000 Hz"),
+    (16, "2,000 Hz"),
+    (32, "4,000 Hz"),
+    (64, "8,000 Hz"),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,13 +46,13 @@ pub enum Kind {
 impl Kind {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Keyboard => "Клавиатура",
-            Self::Mouse => "Мышь",
-            Self::Receiver => "Приёмник мыши",
-            Self::Headset => "Гарнитура",
-            Self::Monitor => "Монитор",
-            Self::Adapter => "Адаптер",
-            Self::Other => "Устройство ATK",
+            Self::Keyboard => "键盘",
+            Self::Mouse => "鼠标",
+            Self::Receiver => "鼠标接收器",
+            Self::Headset => "耳机",
+            Self::Monitor => "显示器",
+            Self::Adapter => "适配器",
+            Self::Other => "ATK 设备",
         }
     }
 }
@@ -380,7 +380,7 @@ pub fn mouse_macro(
     command: mouse_macros::Command,
 ) -> Result<(u8, mouse_macros::Macro)> {
     if !device.is_compx() {
-        return Err("Редактор макросов предназначен для мышей COMPX".into());
+        return Err("宏编辑器适用于 COMPX 鼠标".into());
     }
     let session = Session::open(device)?;
     match command {
@@ -391,7 +391,7 @@ pub fn mouse_macro(
         mouse_macros::Command::Write(slot, expected, updated) => {
             let before = session.read_mouse_macro_bytes(slot)?;
             if mouse_macros::decode(&before[31..])? != expected {
-                return Err("Слот изменился. Считайте его заново.".into());
+                return Err("槽位已更改，请重新读取。".into());
             }
             let after = mouse_macros::write_bytes(&before, &updated);
             let write = session
@@ -399,7 +399,7 @@ pub fn mouse_macro(
                 .and_then(|()| session.read_mouse_macro_bytes(slot))
                 .and_then(|data| {
                     if mouse_macros::decode(&data[31..])? != updated {
-                        return Err("Мышь вернула другие данные после записи".into());
+                        return Err("鼠标在写入后返回的数据与设定值不一致".into());
                     }
                     Ok(())
                 });
@@ -411,7 +411,7 @@ pub fn mouse_macro(
                 return Err(if restore {
                     error
                 } else {
-                    format!("{error}. Не удалось подтвердить восстановление слота")
+                    format!("{error}。无法确认槽位内容已恢复")
                 });
             }
             Ok((slot, updated))
@@ -421,11 +421,11 @@ pub fn mouse_macro(
 
 pub fn mouse_profile(device: &Device, profile: Option<u8>) -> Result<u8> {
     if !device.has_mouse_settings() {
-        return Err("Устройство не поддерживает переключение профилей мыши".into());
+        return Err("设备不支持切换鼠标配置".into());
     }
     let session = Session::open(device)?;
     if profile.is_some_and(|index| index > 3) {
-        return Err("Выберите профиль от 1 до 4".into());
+        return Err("请选择配置 1 至 4".into());
     }
     let current = if device.driver == Some(Driver::Holtek) {
         crate::holtek::profile(session.hid(), profile)?
@@ -438,7 +438,7 @@ pub fn mouse_profile(device: &Device, profile: Option<u8>) -> Result<u8> {
         crate::bitmouse::profile(&session.0, device.kind == Kind::Receiver, profile)?
     };
     if profile.is_some_and(|value| value != current) {
-        return Err("Приёмник не подтвердил выбранный профиль".into());
+        return Err("接收器未确认所选配置".into());
     }
     Ok(current)
 }
@@ -633,7 +633,7 @@ pub fn read(device: &Device) -> Result<Snapshot> {
         Some(Driver::EvisionV2) => crate::evision_v2::read(&session.0, device.wireless),
         Some(Driver::Holtek) => crate::holtek::read(&session.0, device),
         Some(Driver::NearLink) => Ok(crate::nearlink::read(&session.0, device)),
-        _ => Err("Для этой модели откройте отдельный раздел настроек".into()),
+        _ => Err("此型号使用独立的设置页面".into()),
     }
 }
 
@@ -646,7 +646,7 @@ pub fn apply(device: &Device, change: &mut Change) -> Result<()> {
             session.write_light(*zone, *light)?;
             if session.read_light(*zone)? != *light {
                 return Err(
-                    "Устройство вернуло другие параметры подсветки. Обновите данные.".into(),
+                    "设备返回的灯光设置与设定值不一致，请刷新数据。".into(),
                 );
             }
         }
@@ -671,7 +671,7 @@ pub fn apply(device: &Device, change: &mut Change) -> Result<()> {
             session.write_light(*zone, *light)?;
             if session.read_light(*zone)? != *light {
                 return Err(
-                    "Устройство вернуло другие параметры подсветки. Обновите данные.".into(),
+                    "设备返回的灯光设置与设定值不一致，请刷新数据。".into(),
                 );
             }
         }
@@ -682,7 +682,7 @@ pub fn apply(device: &Device, change: &mut Change) -> Result<()> {
                     .iter()
                     .any(|(rate, _)| *rate == settings.rate)
             {
-                return Err("Клавиатура не поддерживает выбранную частоту опроса".into());
+                return Err("键盘不支持所选回报率".into());
             }
             packet[0] = 3;
             packet[4] = u8::from(settings.swap_wasd);
@@ -692,7 +692,7 @@ pub fn apply(device: &Device, change: &mut Change) -> Result<()> {
             if !settings.sleep_seconds.is_multiple_of(10)
                 || settings.sleep_seconds > u32::from(u16::MAX) * 10
             {
-                return Err("Время сна должно быть кратно 10 секундам".into());
+                return Err("休眠时间必须为 10 秒的整数倍".into());
             }
             packet[9..11].copy_from_slice(&((settings.sleep_seconds / 10) as u16).to_be_bytes());
             packet[11] = u8::from(settings.low_latency);
@@ -702,7 +702,7 @@ pub fn apply(device: &Device, change: &mut Change) -> Result<()> {
                 .iter()
                 .any(|&index| applied[index] != packet[index])
             {
-                return Err("Клавиатура вернула другие параметры. Обновите данные.".into());
+                return Err("键盘返回的设置与设定值不一致，请刷新数据。".into());
             }
         }
         (Kind::Keyboard, Change::Keyboard(settings))
@@ -736,7 +736,7 @@ pub fn apply(device: &Device, change: &mut Change) -> Result<()> {
         (_, Change::MouseButton(change)) if device.is_compx() => {
             session.write_mouse_button(*change)?
         }
-        _ => return Err("Эта настройка недоступна для устройства".into()),
+        _ => return Err("该设备不支持此设置".into()),
     }
     Ok(())
 }
@@ -755,7 +755,7 @@ impl Session {
         let api = HidApi::new().map_err(|err| err.to_string())?;
         api.open_path(&device.path)
             .map(Self)
-            .map_err(|err| format!("Не удалось открыть {} ({err})", device.name))
+            .map_err(|err| format!("无法打开 {}（{err}）", device.name))
     }
 
     fn exchange<const N: usize>(
@@ -765,7 +765,7 @@ impl Session {
     ) -> Result<[u8; N]> {
         self.0
             .write(packet)
-            .map_err(|err| format!("Ошибка записи HID ({err})"))?;
+            .map_err(|err| format!("HID 写入失败（{err}）"))?;
         let end = Instant::now() + RESPONSE_TIMEOUT;
         let mut buffer = [0; 128];
         while let Some(remaining) = end.checked_duration_since(Instant::now()) {
@@ -773,14 +773,14 @@ impl Session {
             let count = self
                 .0
                 .read_timeout(&mut buffer, timeout)
-                .map_err(|err| format!("Ошибка чтения HID ({err})"))?;
+                .map_err(|err| format!("HID 读取失败（{err}）"))?;
             if let Some(reply) = response(&buffer[..count]) {
                 return reply;
             }
         }
         let command = packet[1];
         Err(format!(
-            "Нет ответа от устройства (команда 0x{command:02X})"
+            "设备未响应（命令 0x{command:02X}）"
         ))
     }
 
@@ -822,7 +822,7 @@ impl Session {
     fn write_bityuan_light(&self, light: Light) -> Result<()> {
         let current = self.bityuan_light()?;
         if light.mode != current.mode || light.speed > 10 || light.brightness > 10 {
-            return Err("Недопустимые параметры подсветки Bityuan".into());
+            return Err("Bityuan 灯光参数无效".into());
         }
         let [r, g, b] = light.color;
         self.keyboard_matching(
@@ -842,7 +842,7 @@ impl Session {
         )?;
         if self.bityuan_light()? != light {
             return Err(
-                "Клавиатура вернула другие параметры подсветки. Считайте её заново.".into(),
+                "键盘返回的灯光设置与设定值不一致，请重新读取。".into(),
             );
         }
         Ok(())
@@ -874,7 +874,7 @@ impl Session {
         } = change;
         if !crate::keymap::valid_position(layer, row, column, device.driver == Some(Driver::Hfd98))
         {
-            return Err("Эта позиция отсутствует в раскладке".into());
+            return Err("布局中没有此位置".into());
         }
         let address = [4, layer, row, column];
         let current = self.keyboard_read(&address, 4)?;
@@ -884,7 +884,7 @@ impl Session {
             self.finish_hfd_write(device)?;
             let updated = self.keyboard_read(&address, 4)?;
             if updated[4..6] != [hi, lo] {
-                return Err("Клавиатура вернула другое назначение клавиши".into());
+                return Err("键盘返回的按键功能与设定值不一致".into());
             }
         }
         Ok(())
@@ -895,7 +895,7 @@ impl Session {
         let size = self.keyboard_read(&[13], 1)?;
         let capacity = usize::from(u16::from_be_bytes([size[1], size[2]]));
         if !(1..=32).contains(&count) || !(count..=8192).contains(&capacity) {
-            return Err("Устройство сообщило неподдерживаемый размер памяти макросов".into());
+            return Err("设备报告了不支持的宏存储容量".into());
         }
         let mut buffer = Vec::new();
         let mut slots = None;
@@ -909,7 +909,7 @@ impl Session {
                 break;
             }
         }
-        let raw = slots.ok_or("Неполные данные макросов в памяти клавиатуры")?;
+        let raw = slots.ok_or("键盘内的宏数据不完整")?;
         let mut slots = Vec::with_capacity(count);
         for (index, bytes) in raw.into_iter().enumerate() {
             let reply = self.keyboard_read(&[2, 150, 77, index as u8], 4)?;
@@ -932,9 +932,9 @@ impl Session {
         let previous = original
             .slots
             .get(index)
-            .ok_or("Такого макроса нет на клавиатуре")?;
+            .ok_or("键盘上没有这个宏")?;
         if previous != &change.original {
-            return Err("Слот макроса изменился. Считайте данные заново.".into());
+            return Err("宏槽位已更改，请重新读取数据。".into());
         }
         let updated = original.changed(change)?;
         let mut before = original.payload();
@@ -968,7 +968,7 @@ impl Session {
             self.finish_hfd_write(device)?;
             let readback = self.read_macros()?;
             if readback.payload() != updated.payload() {
-                return Err("Клавиатура вернула другой макрос после записи".into());
+                return Err("键盘在写入后返回的宏与设定值不一致".into());
             }
             Ok(readback.slots[index].config)
         })();
@@ -979,7 +979,7 @@ impl Session {
                     set_config(previous.config)?;
                     self.finish_hfd_write(device)?;
                     if self.read_macros()?.slots != original.slots {
-                        return Err("Не удалось подтвердить восстановление макросов".into());
+                        return Err("无法确认宏已恢复".into());
                     }
                     Ok(())
                 });
@@ -1007,7 +1007,7 @@ impl Session {
             }
             if body[1] != 0 {
                 return Some(Err(format!(
-                    "Приёмник отклонил команду 0x{command:02X}, код {}",
+                    "接收器拒绝了命令 0x{command:02X}，代码 {}",
                     body[1]
                 )));
             }
@@ -1080,7 +1080,7 @@ impl Session {
             let report = self.mouse(8, address, 8, &[])?;
             for (button, raw) in pair.iter_mut().zip(report[5..13].as_chunks::<4>().0) {
                 if mouse_dpi::checksum(&raw[..3]) != raw[3] {
-                    return Err("Не совпала контрольная сумма настроек кнопок".into());
+                    return Err("按键配置的校验和不匹配".into());
                 }
                 button.copy_from_slice(&raw[..3]);
             }
@@ -1090,7 +1090,7 @@ impl Session {
 
     fn read_mouse_macro_bytes(&self, slot: u8) -> Result<Vec<u8>> {
         if slot >= mouse_macros::SLOTS {
-            return Err("Несуществующий слот макроса".into());
+            return Err("宏槽位不存在".into());
         }
         let address = mouse_macros::address(slot);
         let mut result = Vec::with_capacity(mouse_macros::SLOT_SIZE);
@@ -1120,13 +1120,13 @@ impl Session {
         let index = usize::from(change.index);
         let all = self.read_mouse_buttons()?;
         if all.get(index) != Some(&change.previous) {
-            return Err("Назначение кнопки изменилось. Считайте данные заново.".into());
+            return Err("按键功能已更改，请重新读取数据。".into());
         }
         if change.previous == [1, 1, 0]
             && change.updated != [1, 1, 0]
             && all.iter().filter(|&&key| key == [1, 1, 0]).count() == 1
         {
-            return Err("Сначала назначьте левый щелчок другой кнопке этой мыши".into());
+            return Err("请先为此鼠标的另一个按键分配左键单击功能".into());
         }
         let [kind, first, second] = change.updated;
         let address = 96 + u16::from(change.index) * 4;
@@ -1137,7 +1137,7 @@ impl Session {
             &[kind, first, second, mouse_dpi::checksum(&change.updated)],
         )?;
         if self.read_mouse_buttons()?[index] != change.updated {
-            return Err("Мышь вернула другое назначение кнопки".into());
+            return Err("鼠标返回的按键功能与设定值不一致".into());
         }
         Ok(())
     }
@@ -1145,18 +1145,18 @@ impl Session {
     fn mouse_model(&self) -> Result<Model> {
         let id = self.mouse(16, 0, 0, &[])?;
         Model::lookup(id[5], id[6])
-            .ok_or_else(|| format!("Формат DPI для модели {},{} пока неизвестен", id[5], id[6]))
+            .ok_or_else(|| format!("型号 {},{} 的 DPI 格式未知", id[5], id[6]))
     }
 
     fn write_mouse_tuning(&self, change: TuningChange) -> Result<()> {
         let report = self.mouse(8, 169, 10, &[])?;
         let before = &report[5..15];
         if decode_mouse_tuning(before)? != change.previous {
-            return Err("Параметры мыши изменились. Считайте их заново.".into());
+            return Err("鼠标设置已更改，请重新读取。".into());
         }
         let updated = change.updated;
         if !updated.lights_off_seconds.is_multiple_of(10) || updated.lights_off_seconds > 2550 {
-            return Err("Время отключения подсветки должно быть кратно 10 секундам".into());
+            return Err("灯光关闭时间必须为 10 秒的整数倍".into());
         }
         let values = [
             updated.debounce_ms,
@@ -1181,7 +1181,7 @@ impl Session {
         }
         self.mouse(7, 169, 10, &payload)?;
         if self.mouse(8, 169, 10, &[])?[5..15] != payload {
-            return Err("Мышь вернула другие параметры. Считайте их заново.".into());
+            return Err("鼠标返回的设置与设定值不一致，请重新读取。".into());
         }
         Ok(())
     }
@@ -1220,7 +1220,7 @@ impl Session {
         let model = self.mouse_model()?;
         let setup = self.mouse(8, 0, 10, &[])?;
         if model != change.model || change.index >= 8 || change.index >= setup[7] {
-            return Err("Мышь или ступени DPI изменились. Считайте данные заново.".into());
+            return Err("鼠标或 DPI 档位已更改，请重新读取数据。".into());
         }
         let (address, length, offset) = model.sensor.address(change.index);
         let dpi_length = if length == 6 { 6 } else { 4 };
@@ -1237,7 +1237,7 @@ impl Session {
             change.index,
         )? != change.saved
         {
-            return Err("Ступень DPI изменилась. Считайте данные заново.".into());
+            return Err("DPI 档位已更改，请重新读取数据。".into());
         }
         let changed_dpi = (change.saved.x, change.saved.y) != (change.updated.x, change.updated.y);
         let changed_color = change.saved.color != change.updated.color;
@@ -1253,13 +1253,13 @@ impl Session {
             if changed_dpi {
                 self.mouse(7, address, length, &dpi)?;
                 if self.mouse(8, address, length, &[])?[5..5 + dpi.len()] != dpi {
-                    return Err("Мышь вернула другое значение DPI".into());
+                    return Err("鼠标返回的 DPI 值与设定值不一致".into());
                 }
             }
             if changed_color {
                 self.mouse(7, color_address, 8, &color)?;
                 if self.mouse(8, color_address, 8, &[])?[5..13] != color {
-                    return Err("Мышь вернула другой цвет ступени DPI".into());
+                    return Err("鼠标返回的 DPI 档位颜色与设定值不一致".into());
                 }
             }
             Ok(())
@@ -1277,7 +1277,7 @@ impl Session {
                 Err(error)
             } else {
                 Err(format!(
-                    "{error}. Не удалось восстановить исходные настройки DPI"
+                    "{error}。无法恢复原始 DPI 设置"
                 ))
             };
         }
@@ -1291,7 +1291,7 @@ impl Session {
                 .iter()
                 .any(|(rate, _)| *rate == settings.rate);
         if !rate_supported || settings.stages != current[7] || settings.stage >= settings.stages {
-            return Err("Параметры мыши изменились. Обновите данные.".into());
+            return Err("鼠标设置已更改，请刷新数据。".into());
         }
         if (current[5], current[9]) == (settings.rate, settings.stage) {
             return Ok(());
@@ -1304,7 +1304,7 @@ impl Session {
         self.mouse(7, 0, 10, &payload)?;
         let verified = self.mouse(8, 0, 10, &[])?;
         if (verified[5], verified[9]) != (settings.rate, settings.stage) {
-            return Err("Мышь вернула другие параметры. Обновите данные.".into());
+            return Err("鼠标返回的设置与设定值不一致，请刷新数据。".into());
         }
         Ok(())
     }
@@ -1388,7 +1388,7 @@ fn decode_mouse_tuning(payload: &[u8]) -> Result<MouseTuning> {
         .iter()
         .any(|pair| mouse_dpi::checksum(&pair[..1]) != pair[1])
     {
-        return Err("Не совпала контрольная сумма параметров сенсора".into());
+        return Err("传感器设置的校验和不匹配".into());
     }
     Ok(MouseTuning {
         debounce_ms: payload[0],
@@ -1403,11 +1403,11 @@ fn decode_dpi_stage(model: Model, dpi: &[u8], color: &[u8], index: u8) -> Result
     let (x, y) = model
         .sensor
         .decode(dpi)
-        .ok_or_else(|| format!("Не удалось разобрать данные ступени DPI {}", index + 1))?;
+        .ok_or_else(|| format!("无法解析 DPI 档位 {} 的数据", index + 1))?;
     let rgb: [u8; 3] = color[..3].try_into().unwrap();
     if mouse_dpi::checksum(&rgb) != color[3] {
         return Err(format!(
-            "Контрольная сумма цвета ступени DPI {} не совпадает",
+            "DPI 档位 {} 的颜色校验和不匹配",
             index + 1
         ));
     }

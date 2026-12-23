@@ -44,7 +44,7 @@ fn endpoint(kind: Endpoint, change: Option<(Level, Level)>) -> Result<Level> {
     let name = pactl(&[default])?;
     let name = name.trim();
     if name.is_empty() {
-        return Err("Не задано аудиоустройство по умолчанию".into());
+        return Err("未设置默认音频设备".into());
     }
 
     if let Some((previous, desired)) = change {
@@ -59,17 +59,17 @@ fn endpoint(kind: Endpoint, change: Option<(Level, Level)>) -> Result<Level> {
 
     let devices = pactl(&["-f", "json", "list", list])?;
     let devices: Vec<DeviceLevel> = serde_json::from_str(&devices)
-        .map_err(|error| format!("Не удалось прочитать состояние звука ({error})"))?;
+        .map_err(|error| format!("无法读取音频状态（{error}）"))?;
     let device = devices
         .into_iter()
         .find(|device| device.name == name)
-        .ok_or("Аудиоустройство по умолчанию недоступно")?;
+        .ok_or("默认音频设备不可用")?;
     let volume = device
         .volume
         .values()
         .map(|channel| channel.value)
         .max()
-        .ok_or("Аудиоустройство не сообщило громкость")?;
+        .ok_or("音频设备未报告音量")?;
     Ok(Level {
         volume: (volume as f32 / NORMAL_VOLUME).min(1.0),
         muted: device.mute,
@@ -82,12 +82,12 @@ fn pactl(args: &[&str]) -> Result<String> {
         .env("LC_ALL", "C")
         .output()
         .map_err(|error| match error.kind() {
-            ErrorKind::NotFound => "Установите pactl для управления системным звуком".into(),
-            _ => format!("Не удалось запустить pactl ({error})"),
+            ErrorKind::NotFound => "请安装 pactl 以控制系统声音".into(),
+            _ => format!("无法运行 pactl（{error}）"),
         })?;
     if !output.status.success() {
         return Err(format!(
-            "Аудиоустройство недоступно ({})",
+            "音频设备不可用（{}）",
             String::from_utf8_lossy(&output.stderr).trim()
         ));
     }

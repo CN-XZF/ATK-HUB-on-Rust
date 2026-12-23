@@ -24,46 +24,46 @@ use std::{
 };
 
 const KEY_MODES: &[(u8, &str)] = &[
-    (0, "Постоянный свет"),
-    (1, "Дыхание"),
-    (2, "Затухание при нажатии"),
-    (3, "Звёзды"),
-    (4, "Снег"),
-    (5, "Цветы"),
-    (6, "Динамическое дыхание"),
-    (7, "Перелив"),
-    (8, "Цветной фонтан"),
-    (9, "Цветные полосы"),
-    (10, "Волна"),
-    (11, "Горы"),
-    (12, "Вспышка при нажатии"),
-    (13, "Двойная вспышка"),
-    (14, "Рябь"),
-    (15, "Поток"),
-    (16, "Горные волны"),
-    (17, "Дождь"),
-    (18, "Движение в обе стороны"),
-    (19, "Пользовательский рисунок"),
+    (0, "常亮"),
+    (1, "呼吸"),
+    (2, "按下渐灭"),
+    (3, "星光"),
+    (4, "飘雪"),
+    (5, "繁花"),
+    (6, "动态呼吸"),
+    (7, "渐变"),
+    (8, "彩色喷泉"),
+    (9, "彩色条纹"),
+    (10, "波浪"),
+    (11, "山峦"),
+    (12, "按下闪烁"),
+    (13, "双闪"),
+    (14, "涟漪"),
+    (15, "流动"),
+    (16, "山峦波纹"),
+    (17, "雨滴"),
+    (18, "双向流动"),
+    (19, "自定义图案"),
 ];
 const LOGO_MODES: &[(u8, &str)] = &[
-    (0, "Выключено"),
-    (1, "Перелив"),
-    (2, "Дыхание"),
-    (3, "Постоянный свет"),
-    (4, "Бегущий свет"),
+    (0, "关闭"),
+    (1, "渐变"),
+    (2, "呼吸"),
+    (3, "常亮"),
+    (4, "跑马灯"),
 ];
 const RECEIVER_MODES: &[(u8, &str)] = &[
-    (0, "Выключено"),
-    (1, "Цветовой поток"),
-    (2, "Одноцветное дыхание"),
-    (3, "Постоянный свет"),
-    (4, "Неон"),
-    (5, "Многоцветное дыхание"),
-    (6, "Яркое свечение"),
-    (7, "Бегущий свет"),
+    (0, "关闭"),
+    (1, "流光"),
+    (2, "单色呼吸"),
+    (3, "常亮"),
+    (4, "霓虹"),
+    (5, "多色呼吸"),
+    (6, "高亮"),
+    (7, "跑马灯"),
 ];
-const RECEIVER_BRIGHTNESS: &[(u8, &str)] = &[(0, "Низкая"), (5, "Средняя"), (9, "Высокая")];
-const RECEIVER_SPEED: &[(u8, &str)] = &[(0, "Низкая"), (5, "Средняя"), (9, "Высокая")];
+const RECEIVER_BRIGHTNESS: &[(u8, &str)] = &[(0, "低"), (5, "中"), (9, "高")];
+const RECEIVER_SPEED: &[(u8, &str)] = &[(0, "低"), (5, "中"), (9, "高")];
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
 enum Tab {
@@ -209,7 +209,7 @@ impl App {
         view.busy = self.requests.send(request).is_ok();
         if !view.busy {
             view.notice = Some(Err(
-                "Фоновый обработчик недоступен. Перезапустите приложение.".into(),
+                "后台服务不可用，请重启应用。".into(),
             ));
         }
     }
@@ -497,7 +497,7 @@ impl eframe::App for App {
                 ui.add_space(2.0);
 
                 ui.horizontal(|ui| {
-                    theme::section_label(ui, "УСТРОЙСТВА");
+                    theme::section_label(ui, "设备");
                     if self.initialized && self.scan_error.is_none() {
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(
@@ -557,14 +557,14 @@ impl eframe::App for App {
                         }
                         if let Some(error) = &self.scan_error {
                             ui.label(
-                                RichText::new(format!("Ошибка поиска устройств\n{error}"))
+                                RichText::new(format!("搜索设备失败\n{error}"))
                                     .size(12.5)
                                     .color(ERROR),
                             );
                         } else if !self.initialized {
                             ui.horizontal(|ui| {
                                 ui.spinner();
-                                ui.label(RichText::new("Поиск…").size(13.0).color(MUTED));
+                                ui.label(RichText::new("正在搜索…").size(13.0).color(MUTED));
                             });
                         } else if self.devices.is_empty() {
                             Frame::new()
@@ -575,7 +575,7 @@ impl eframe::App for App {
                                 .show(ui, |ui| {
                                     ui.set_min_width(ui.available_width());
                                     ui.label(
-                                        RichText::new("Нет подключённых устройств")
+                                        RichText::new("未连接设备")
                                             .size(12.5)
                                             .color(MUTED),
                                     );
@@ -586,7 +586,7 @@ impl eframe::App for App {
                 ui.add_space(4.0);
                 theme::divider(ui);
                 ui.add_space(2.0);
-                theme::section_label(ui, "ИНСТРУМЕНТЫ");
+                theme::section_label(ui, "工具");
                 ui.add_space(4.0);
                 ui.spacing_mut().item_spacing.y = 2.0;
                 for page in Page::ALL {
@@ -695,10 +695,10 @@ fn empty_page(ui: &mut Ui, initialized: bool, scan_error: bool) {
                     if scan_error {
                         theme::icon(ui.painter(), emblem.center(), theme::Icon::Usb, ERROR);
                         ui.add_space(10.0);
-                        ui.label(theme::heading("Поиск устройств недоступен", 22.0));
+                        ui.label(theme::heading("无法搜索设备", 22.0));
                         ui.add_space(4.0);
                         ui.label(
-                            RichText::new("Не удалось опросить системный стек HID.")
+                            RichText::new("无法读取系统 HID 设备。")
                                 .size(14.0)
                                 .color(TEXT_SECONDARY),
                         );
@@ -710,11 +710,11 @@ fn empty_page(ui: &mut Ui, initialized: bool, scan_error: bool) {
                             TEXT_SECONDARY,
                         );
                         ui.add_space(10.0);
-                        ui.label(theme::heading("Подключите устройство ATK", 22.0));
+                        ui.label(theme::heading("连接 ATK 设备", 22.0));
                         ui.add_space(4.0);
                         ui.label(
                             RichText::new(
-                                "Клавиатура, мышь, гарнитура или USB-приёмник появятся в боковой панели автоматически.",
+                                "键盘、鼠标、耳机或 USB 接收器会自动显示在侧边栏。",
                             )
                             .size(14.0)
                             .color(TEXT_SECONDARY),
@@ -723,7 +723,7 @@ fn empty_page(ui: &mut Ui, initialized: bool, scan_error: bool) {
                         ui.add_space(6.0);
                         ui.spinner();
                         ui.add_space(10.0);
-                        ui.label(theme::heading("Поиск устройств", 20.0));
+                        ui.label(theme::heading("搜索设备", 20.0));
                     }
                 });
             });
@@ -811,12 +811,12 @@ fn device_row(
         .selectable(false),
     );
     let subtitle = if dirty {
-        "Есть несохранённые изменения"
+        "有未保存的更改"
     } else if device.kind == Kind::Receiver {
         match device.receiver_brand {
-            Some(crate::devices::Brand::Atk) => "Приёмник ATK",
-            Some(crate::devices::Brand::Vxe) => "Приёмник VXE",
-            None => "Приёмник · бренд неизвестен",
+            Some(crate::devices::Brand::Atk) => "ATK 接收器",
+            Some(crate::devices::Brand::Vxe) => "VXE 接收器",
+            None => "接收器 · 品牌未知",
         }
     } else {
         device.kind.label()
@@ -863,17 +863,17 @@ fn device_page(
         theme::panel().show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             let line = device.driver.map_or_else(
-                || "Нет доступного интерфейса настройки".to_owned(),
-                |driver| format!("{} · протокол {}", device.kind.label(), driver.label()),
+                || "没有可用的配置接口".to_owned(),
+                |driver| format!("{} · 协议 {}", device.kind.label(), driver.label()),
             );
             ui.label(theme::heading(line, 18.0));
             ui.label(
                 RichText::new(
-                    "Для этой модели доступно распознавание. Настройки открываются в оригинальном ATK Hub.",
+                    "此型号支持识别。若要配置，请使用官方 ATK Hub。",
                 )
                 .color(TEXT_SECONDARY),
             );
-            ui.hyperlink_to("Открыть сайт ATK Hub", crate::firmware::OFFICIAL_URL);
+            ui.hyperlink_to("打开 ATK Hub 网站", crate::firmware::OFFICIAL_URL);
         });
         return action;
     }
@@ -882,21 +882,21 @@ fn device_page(
         .horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = egui::vec2(2.0, 4.0);
             for (tab, title) in [
-                (Tab::Overview, "Обзор"),
-                (Tab::Lighting, "Подсветка"),
-                (Tab::Performance, "Параметры"),
+                (Tab::Overview, "概览"),
+                (Tab::Lighting, "灯光"),
+                (Tab::Performance, "设置"),
                 (
                     Tab::Keys,
                     if device.has_mouse_settings() {
-                        "Кнопки"
+                        "鼠标按键"
                     } else {
-                        "Клавиши"
+                        "键盘按键"
                     },
                 ),
                 (Tab::Dpi, "DPI"),
-                (Tab::MouseMacros, "Макросы"),
-                (Tab::Analog, "Ход клавиш"),
-                (Tab::Pairing, "Сопряжение"),
+                (Tab::MouseMacros, "宏"),
+                (Tab::Analog, "按键行程"),
+                (Tab::Pairing, "配对"),
             ] {
                 if !match tab {
                     Tab::Overview => true,
@@ -932,7 +932,7 @@ fn device_page(
             }
             if view.busy {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.spinner().on_hover_text("Обмен данными с устройством");
+                    ui.spinner().on_hover_text("正在与设备通信");
                 });
             }
         })
@@ -950,7 +950,7 @@ fn device_page(
 
     if let Some(notice) = &view.notice {
         match notice {
-            Ok(()) => theme::notice_banner(ui, false, "Изменения применены"),
+            Ok(()) => theme::notice_banner(ui, false, "更改已应用"),
             Err(error) => theme::notice_banner(ui, true, error),
         }
     }
@@ -962,13 +962,13 @@ fn device_page(
                 ui.add_enabled_ui(!view.busy && !view.dirty(), |ui| {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
-                            RichText::new("Профиль в памяти мыши")
+                            RichText::new("鼠标板载配置")
                                 .size(14.0)
                                 .color(TEXT_SECONDARY),
                         );
                         if let Some(current) = view.mouse_profile {
                             egui::ComboBox::from_id_salt("hardware-profile")
-                                .selected_text(format!("Профиль {}", u16::from(current) + 1))
+                                .selected_text(format!("配置 {}", u16::from(current) + 1))
                                 .show_ui(ui, |ui| {
                                     for (index, title) in
                                         crate::game::MOUSE_PROFILES.iter().enumerate()
@@ -985,7 +985,7 @@ fn device_page(
                         }
                         if theme::action_compact(
                             ui,
-                            "Считать профиль",
+                            "读取配置",
                             Some(theme::Icon::Reload),
                             false,
                             true,
@@ -1002,7 +1002,7 @@ fn device_page(
         let command = theme::panel()
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                ui.label(theme::heading("Макросы мыши", 19.0));
+                ui.label(theme::heading("鼠标宏", 19.0));
                 ui.add_enabled_ui(!view.busy, |ui| view.mouse_macros.show(ui))
                     .inner
             })
@@ -1079,7 +1079,7 @@ fn device_page(
                 ui.horizontal(|ui| {
                     ui.spinner();
                     ui.label(
-                        RichText::new("Чтение параметров устройства…")
+                        RichText::new("正在读取设备设置…")
                             .size(14.0)
                             .color(TEXT_SECONDARY),
                     );
@@ -1092,35 +1092,35 @@ fn device_page(
 }
 
 const MOUSE_BUTTON_LABELS: [&str; 6] = [
-    "Левая кнопка",
-    "Правая кнопка",
-    "Нажатие колеса",
-    "Боковая назад",
-    "Боковая вперёд",
-    "Нижняя кнопка",
+    "左键",
+    "右键",
+    "滚轮按键",
+    "后退侧键",
+    "前进侧键",
+    "底部按键",
 ];
 
-const MOUSE_BUTTON_SHORT: [&str; 6] = ["ЛКМ", "ПКМ", "Колесо", "Назад", "Вперёд", "Нижняя"];
+const MOUSE_BUTTON_SHORT: [&str; 6] = ["左键", "右键", "滚轮", "后退", "前进", "底部"];
 
 const MOUSE_ACTIONS: [([u8; 3], &str); 13] = [
-    ([0, 0, 0], "Отключить"),
-    ([1, 1, 0], "Левый щелчок"),
-    ([1, 2, 0], "Правый щелчок"),
-    ([1, 4, 0], "Средний щелчок"),
-    ([1, 8, 0], "Назад"),
-    ([1, 16, 0], "Вперёд"),
-    ([2, 1, 0], "Следующая ступень DPI по кругу"),
-    ([2, 2, 0], "Увеличить DPI"),
-    ([2, 3, 0], "Уменьшить DPI"),
-    ([3, 1, 0], "Прокрутка влево"),
-    ([3, 2, 0], "Прокрутка вправо"),
-    ([11, 1, 0], "Прокрутка вверх"),
-    ([11, 2, 0], "Прокрутка вниз"),
+    ([0, 0, 0], "禁用"),
+    ([1, 1, 0], "左键单击"),
+    ([1, 2, 0], "右键单击"),
+    ([1, 4, 0], "中键单击"),
+    ([1, 8, 0], "后退"),
+    ([1, 16, 0], "前进"),
+    ([2, 1, 0], "循环切换 DPI 档位"),
+    ([2, 2, 0], "提高 DPI"),
+    ([2, 3, 0], "降低 DPI"),
+    ([3, 1, 0], "向左滚动"),
+    ([3, 2, 0], "向右滚动"),
+    ([11, 1, 0], "向上滚动"),
+    ([11, 2, 0], "向下滚动"),
 ];
 
 fn mouse_action_summary(code: [u8; 3]) -> String {
     if code[0] == 6 {
-        return format!("Макрос M{}", u16::from(code[1]) + 1);
+        return format!("宏 M{}", u16::from(code[1]) + 1);
     }
     MOUSE_ACTIONS
         .iter()
@@ -1143,7 +1143,7 @@ impl MouseButtonEditor {
         theme::panel()
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                ui.label(theme::heading("Назначения кнопок", 19.0));
+                ui.label(theme::heading("按键功能", 19.0));
                 let Some(Ok(mouse)) = &data.mouse else {
                     return None;
                 };
@@ -1155,7 +1155,7 @@ impl MouseButtonEditor {
                     }
                     None => {
                         ui.label(
-                            RichText::new("Выведите мышь из сна и нажмите «Считать заново».")
+                            RichText::new("唤醒鼠标后，点击「重新读取」。")
                                 .color(TEXT_SECONDARY),
                         );
                         return None;
@@ -1221,7 +1221,7 @@ impl MouseButtonEditor {
                     .find_map(|(code, title)| (code == draft).then_some((*title).to_owned()))
                     .unwrap_or_else(|| {
                         format!(
-                            "Код устройства {:02X} {:02X} {:02X}",
+                            "设备代码 {:02X} {:02X} {:02X}",
                             draft[0], draft[1], draft[2]
                         )
                     });
@@ -1234,7 +1234,7 @@ impl MouseButtonEditor {
                                 ui.selectable_value(draft, value, title);
                             }
                             if ui
-                                .selectable_label(draft[0] == 6, "Макрос из памяти мыши")
+                                .selectable_label(draft[0] == 6, "鼠标板载宏")
                                 .clicked()
                                 && draft[0] != 6
                             {
@@ -1243,7 +1243,7 @@ impl MouseButtonEditor {
                         });
                 });
                 if draft[0] == 6 {
-                    theme::setting_row(ui, "Слот и режим повтора", None, |ui| {
+                    theme::setting_row(ui, "宏槽位与重复模式", None, |ui| {
                         egui::ComboBox::from_id_salt("mouse-assigned-macro")
                             .selected_text(format!("M{}", u16::from(draft[1]) + 1))
                             .show_ui(ui, |ui| {
@@ -1256,19 +1256,19 @@ impl MouseButtonEditor {
                                 }
                             });
                         let mode = match draft[2] {
-                            253 => "До повторного нажатия",
-                            254 => "Пока удерживается",
-                            255 => "До любого нажатия",
-                            _ => "Заданное число повторов",
+                            253 => "再次按下时停止",
+                            254 => "按住时重复",
+                            255 => "按下任意键时停止",
+                            _ => "重复指定次数",
                         };
                         egui::ComboBox::from_id_salt("mouse-macro-mode")
                             .selected_text(mode)
                             .show_ui(ui, |ui| {
                                 for (value, label) in [
-                                    (1, "Заданное число повторов"),
-                                    (253, "До повторного нажатия"),
-                                    (254, "Пока удерживается"),
-                                    (255, "До любого нажатия"),
+                                    (1, "重复指定次数"),
+                                    (253, "再次按下时停止"),
+                                    (254, "按住时重复"),
+                                    (255, "按下任意键时停止"),
                                 ] {
                                     ui.selectable_value(&mut draft[2], value, label);
                                 }
@@ -1277,7 +1277,7 @@ impl MouseButtonEditor {
                             ui.add(
                                 egui::DragValue::new(&mut draft[2])
                                     .range(1..=252)
-                                    .suffix(" повт."),
+                                    .suffix(" 次"),
                             );
                         }
                     });
@@ -1306,9 +1306,9 @@ fn dpi_panel(
                     None => {
                         ui.label(
                             RichText::new(if mouse.online {
-                                "Ступени DPI недоступны. Считайте параметры заново."
+                                "无法读取 DPI 档位，请重新读取设置。"
                             } else {
-                                "Выведите мышь из сна и нажмите «Считать заново»."
+                                "唤醒鼠标后，点击「重新读取」。"
                             })
                             .color(TEXT_SECONDARY),
                         );
@@ -1448,7 +1448,7 @@ fn hero(ui: &mut Ui, device: &Device, view: &View, photos: &mut device_photos::L
             .horizontal(|ui| {
                 let refresh = theme::action(
                     ui,
-                    "Считать заново",
+                    "重新读取",
                     Some(theme::Icon::Reload),
                     false,
                     !view.busy && !dirty,
@@ -1456,7 +1456,7 @@ fn hero(ui: &mut Ui, device: &Device, view: &View, photos: &mut device_photos::L
                 if dirty {
                     theme::badge(
                         ui,
-                        "Есть изменения",
+                        "有未应用的更改",
                         WARN,
                         WARN_BG,
                         Some(Color32::from_rgb(100, 76, 32)),
@@ -1464,7 +1464,7 @@ fn hero(ui: &mut Ui, device: &Device, view: &View, photos: &mut device_photos::L
                 }
                 if dirty {
                     refresh
-                        .on_disabled_hover_text("Примените или отмените изменения перед чтением")
+                        .on_disabled_hover_text("请先应用或取消更改，再读取设置")
                         .clicked()
                 } else {
                     refresh.clicked()
@@ -1521,27 +1521,27 @@ fn overview(ui: &mut Ui, device: &Device, data: &Snapshot) {
     let mut metrics = Vec::new();
     if let Some(battery) = &data.battery {
         metrics.push(match battery {
-            Ok(battery) => Metric::battery("Аккумулятор", *battery),
+            Ok(battery) => Metric::battery("电池", *battery),
             Err(error) => Metric {
                 detail: Some(error.clone()),
-                ..Metric::new("Аккумулятор", "Недоступен")
+                ..Metric::new("电池", "不可用")
             },
         });
     }
     let firmware = if device.kind == Kind::Receiver {
-        "Прошивка приёмника"
+        "接收器固件"
     } else {
-        "Прошивка"
+        "固件"
     };
     metrics.push(Metric::from_result(
         firmware,
         &data.firmware,
-        "Недоступна",
+        "不可用",
         String::clone,
     ));
     if let Some(settings) = available(&data.keyboard) {
         metrics.push(Metric::new(
-            "Частота опроса",
+            "回报率",
             choice_text(settings.rate, KEYBOARD_RATES),
         ));
     }
@@ -1550,11 +1550,11 @@ fn overview(ui: &mut Ui, device: &Device, data: &Snapshot) {
             Ok(mouse) => mouse_metrics(&mut metrics, mouse, device.kind == Kind::Receiver),
             Err(error) => metrics.push(Metric {
                 detail: Some(error.clone()),
-                ..Metric::new("Беспроводная мышь", "Нет данных")
+                ..Metric::new("无线鼠标", "无数据")
             }),
         }
     }
-    theme::section_label(ui, "СОСТОЯНИЕ");
+    theme::section_label(ui, "状态");
     let columns = if ui.available_width() < 540.0 { 2 } else { 3 };
     for row in metrics.chunks(columns) {
         ui.columns(columns, |panels| {
@@ -1619,14 +1619,14 @@ fn mouse_metrics(metrics: &mut Vec<Metric>, mouse: &Mouse, wireless: bool) {
         status_dot: Some(if mouse.online { OK } else { MUTED }),
         ..Metric::new(
             if wireless {
-                "Беспроводная мышь"
+                "无线鼠标"
             } else {
-                "Мышь"
+                "鼠标"
             },
             if mouse.online {
-                "Подключена"
+                "已连接"
             } else {
-                "Не в сети"
+                "离线"
             },
         )
     });
@@ -1634,21 +1634,21 @@ fn mouse_metrics(metrics: &mut Vec<Metric>, mouse: &Mouse, wireless: bool) {
         metrics.push(
             mouse
                 .battery
-                .map(|value| Metric::battery("Аккумулятор мыши", value))
-                .unwrap_or_else(|| Metric::new("Аккумулятор мыши", "Недоступен")),
+                .map(|value| Metric::battery("鼠标电池", value))
+                .unwrap_or_else(|| Metric::new("鼠标电池", "不可用")),
         );
         metrics.push(Metric::new(
-            "Прошивка мыши",
-            mouse.version.as_deref().unwrap_or("Недоступна"),
+            "鼠标固件",
+            mouse.version.as_deref().unwrap_or("不可用"),
         ));
         if let Some(settings) = mouse.performance {
             metrics.push(Metric::new(
-                "Частота опроса",
+                "回报率",
                 choice_text(settings.rate, MOUSE_RATES),
             ));
             metrics.push(Metric::new(
-                "Ступень DPI",
-                format!("{} из {}", settings.stage + 1, settings.stages),
+                "DPI 档位",
+                format!("{} / {}", settings.stage + 1, settings.stages),
             ));
         }
     }
@@ -1656,10 +1656,10 @@ fn mouse_metrics(metrics: &mut Vec<Metric>, mouse: &Mouse, wireless: bool) {
 
 fn battery_label(battery: Battery) -> String {
     match (battery.level, battery.charging) {
-        (Some(level), Some(true)) => format!("{level}% · Заряжается"),
+        (Some(level), Some(true)) => format!("{level}% · 正在充电"),
         (Some(level), _) => format!("{level}%"),
-        (None, Some(true)) => "Заряжается".into(),
-        (None, _) => "Уровень недоступен".into(),
+        (None, Some(true)) => "正在充电".into(),
+        (None, _) => "无法获取电量".into(),
     }
 }
 
@@ -1669,26 +1669,26 @@ fn lighting(ui: &mut Ui, data: &Snapshot, draft: &mut Draft) -> Option<Change> {
             let keys = light_panel(
                 &mut columns[0],
                 LightZone::Keys,
-                "Клавиши",
+                "键盘按键",
                 &data.keys,
                 &mut draft.keys,
             );
             let logo = light_panel(
                 &mut columns[1],
                 LightZone::Logo,
-                "Логотип",
+                "徽标",
                 &data.logo,
                 &mut draft.logo,
             );
             keys.or(logo)
         });
     }
-    let keys = light_panel(ui, LightZone::Keys, "Клавиши", &data.keys, &mut draft.keys);
-    let logo = light_panel(ui, LightZone::Logo, "Логотип", &data.logo, &mut draft.logo);
+    let keys = light_panel(ui, LightZone::Keys, "键盘按键", &data.keys, &mut draft.keys);
+    let logo = light_panel(ui, LightZone::Logo, "徽标", &data.logo, &mut draft.logo);
     let receiver = light_panel(
         ui,
         LightZone::Receiver,
-        "Подсветка приёмника",
+        "接收器灯光",
         &data.receiver,
         &mut draft.receiver,
     );
@@ -1734,7 +1734,7 @@ fn basic_keyboard_lighting(
     theme::panel()
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            ui.label(theme::heading("Подсветка клавиш", 19.0));
+            ui.label(theme::heading("按键灯光", 19.0));
             ui.add_space(4.0);
             let (Some(Ok(saved)), Some(draft)) = (&data.keys, &mut draft.keys) else {
                 if let Some(Err(error)) = &data.keys {
@@ -1742,22 +1742,22 @@ fn basic_keyboard_lighting(
                 }
                 return None;
             };
-            theme::setting_row(ui, "Яркость", None, |ui| {
+            theme::setting_row(ui, "亮度", None, |ui| {
                 ui.add(
                     egui::Slider::new(&mut draft.brightness, 0..=max_brightness)
                         .clamping(egui::SliderClamping::Edits),
                 );
             });
-            theme::setting_row(ui, "Скорость", None, |ui| {
+            theme::setting_row(ui, "速度", None, |ui| {
                 ui.add(
                     egui::Slider::new(&mut draft.speed, 0..=max_speed)
                         .clamping(egui::SliderClamping::Edits),
                 );
             });
-            theme::setting_row(ui, "Цвет", None, |ui| {
+            theme::setting_row(ui, "颜色", None, |ui| {
                 color_picker_row(ui, &mut draft.color);
                 ui.add_space(8.0);
-                theme::toggle(ui, &mut draft.colorful, "Многоцветный");
+                theme::toggle(ui, &mut draft.colorful, "多色");
             });
             edit_buttons(ui, *saved, draft).then_some(Change::Light(LightZone::Keys, *draft))
         })
@@ -1770,10 +1770,10 @@ fn light_editor(ui: &mut Ui, zone: LightZone, saved: Light, draft: &mut Light) -
         LightZone::Logo => LOGO_MODES,
         LightZone::Receiver => RECEIVER_MODES,
     };
-    theme::setting_row(ui, "Эффект", None, |ui| {
+    theme::setting_row(ui, "灯效", None, |ui| {
         choice(ui, "effect", &mut draft.mode, modes);
     });
-    theme::setting_row(ui, "Яркость", None, |ui| {
+    theme::setting_row(ui, "亮度", None, |ui| {
         if zone == LightZone::Receiver {
             choice(ui, "brightness", &mut draft.brightness, RECEIVER_BRIGHTNESS);
         } else {
@@ -1783,7 +1783,7 @@ fn light_editor(ui: &mut Ui, zone: LightZone, saved: Light, draft: &mut Light) -
             );
         }
     });
-    theme::setting_row(ui, "Скорость", None, |ui| {
+    theme::setting_row(ui, "速度", None, |ui| {
         if zone == LightZone::Receiver {
             choice(ui, "speed", &mut draft.speed, RECEIVER_SPEED);
         } else {
@@ -1793,11 +1793,11 @@ fn light_editor(ui: &mut Ui, zone: LightZone, saved: Light, draft: &mut Light) -
             );
         }
     });
-    theme::setting_row(ui, "Цвет", None, |ui| {
+    theme::setting_row(ui, "颜色", None, |ui| {
         color_picker_row(ui, &mut draft.color);
         if zone != LightZone::Receiver {
             ui.add_space(8.0);
-            theme::toggle(ui, &mut draft.colorful, "Многоцветный");
+            theme::toggle(ui, &mut draft.colorful, "多色");
         }
     });
     edit_buttons(ui, saved, draft)
@@ -1805,7 +1805,7 @@ fn light_editor(ui: &mut Ui, zone: LightZone, saved: Light, draft: &mut Light) -
 
 fn color_picker_row(ui: &mut Ui, color: &mut [u8; 3]) {
     ui.color_edit_button_srgb(color)
-        .on_hover_text("Цвет подсветки");
+        .on_hover_text("灯光颜色");
     ui.label(
         RichText::new(format!("#{:02X}{:02X}{:02X}", color[0], color[1], color[2]))
             .size(12.5)
@@ -1816,10 +1816,10 @@ fn color_picker_row(ui: &mut Ui, color: &mut [u8; 3]) {
 
 fn rate_short_label(label: &str) -> &str {
     match label {
-        "1 000 Гц" => "1 кГц",
-        "2 000 Гц" => "2 кГц",
-        "4 000 Гц" => "4 кГц",
-        "8 000 Гц" => "8 кГц",
+        "1,000 Hz" => "1 kHz",
+        "2,000 Hz" => "2 kHz",
+        "4,000 Hz" => "4 kHz",
+        "8,000 Hz" => "8 kHz",
         other => other,
     }
 }
@@ -1846,7 +1846,7 @@ fn rate_segmented(ui: &mut Ui, value: &mut u8, options: &[(u8, &str)]) {
     if !options.iter().any(|&(code, _)| code == *value) {
         theme::badge(
             ui,
-            &format!("Код {}", *value),
+            &format!("代码 {}", *value),
             TEXT_SECONDARY,
             INSET,
             Some(BORDER),
@@ -1859,14 +1859,14 @@ fn performance(ui: &mut Ui, data: &Snapshot, draft: &mut Draft) -> Option<Change
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             if let Some(keyboard) = &data.keyboard {
-                ui.label(theme::heading("Параметры клавиатуры", 19.0));
+                ui.label(theme::heading("键盘设置", 19.0));
                 ui.add_space(4.0);
                 return match (keyboard, &mut draft.keyboard) {
                     (Ok(saved), Some(settings)) => {
-                        theme::setting_row(ui, "Частота опроса", None, |ui| {
+                        theme::setting_row(ui, "回报率", None, |ui| {
                             rate_segmented(ui, &mut settings.rate, KEYBOARD_RATES);
                         });
-                        theme::setting_row(ui, "Таймер засыпания", None, |ui| {
+                        theme::setting_row(ui, "休眠计时", None, |ui| {
                             let mut seconds = settings.sleep_seconds;
                             egui::ComboBox::from_id_salt("keyboard-sleep")
                                 .width(190.0)
@@ -1909,19 +1909,19 @@ fn performance(ui: &mut Ui, data: &Snapshot, draft: &mut Draft) -> Option<Change
                     _ => None,
                 };
             }
-            ui.label(theme::heading("Параметры мыши", 19.0));
+            ui.label(theme::heading("鼠标设置", 19.0));
             ui.add_space(4.0);
             match &data.mouse {
                 Some(Ok(mouse)) => {
                     if let (Some(saved), Some(settings)) = (mouse.performance, &mut draft.mouse) {
-                        theme::setting_row(ui, "Частота опроса", None, |ui| {
+                        theme::setting_row(ui, "回报率", None, |ui| {
                             rate_segmented(
                                 ui,
                                 &mut settings.rate,
                                 &MOUSE_RATES[..mouse.rate_count],
                             );
                         });
-                        theme::setting_row(ui, "Активная ступень DPI", None, |ui| {
+                        theme::setting_row(ui, "当前 DPI 档位", None, |ui| {
                             Frame::new()
                                 .fill(INSET)
                                 .stroke(Stroke::new(1.0_f32, BORDER))
@@ -1951,9 +1951,9 @@ fn performance(ui: &mut Ui, data: &Snapshot, draft: &mut Draft) -> Option<Change
                     }
                     ui.label(
                         RichText::new(if mouse.online {
-                            "Параметры мыши не удалось считать."
+                            "无法读取鼠标设置。"
                         } else {
-                            "Включите мышь или выведите её из сна, затем нажмите «Считать заново»."
+                            "开启或唤醒鼠标后，点击「重新读取」。"
                         })
                         .color(TEXT_SECONDARY),
                     );
@@ -1976,7 +1976,7 @@ fn tuning_panel(
     let Some(tuning) = tuning else { return None };
     ui.add_space(10.0);
     theme::divider(ui);
-    ui.label(theme::heading("Сенсор и кнопки", 18.0));
+    ui.label(theme::heading("传感器与按键", 18.0));
     ui.add_space(4.0);
     let (saved, draft) = match (tuning, draft) {
         (Ok(saved), Some(draft)) => (*saved, draft),
@@ -1987,18 +1987,18 @@ fn tuning_panel(
         _ => return None,
     };
     ui.spacing_mut().item_spacing.y = 8.0;
-    theme::toggle(ui, &mut draft.motion_sync, "Motion Sync");
-    theme::toggle(ui, &mut draft.angle_snapping, "Коррекция траектории");
-    theme::toggle(ui, &mut draft.ripple_control, "Сглаживание");
-    theme::setting_row(ui, "Задержка кнопок (Debounce)", None, |ui| {
+    theme::toggle(ui, &mut draft.motion_sync, "移动同步（Motion Sync）");
+    theme::toggle(ui, &mut draft.angle_snapping, "直线修正");
+    theme::toggle(ui, &mut draft.ripple_control, "平滑处理");
+    theme::setting_row(ui, "按键消抖延迟", None, |ui| {
         ui.add(
             egui::DragValue::new(&mut draft.debounce_ms)
-                .suffix(" мс")
+                .suffix(" ms")
                 .range(0..=30)
                 .clamp_existing_to_range(false),
         );
     });
-    theme::setting_row(ui, "Отключение подсветки", None, |ui| {
+    theme::setting_row(ui, "关闭灯光", None, |ui| {
         egui::ComboBox::from_id_salt("mouse-light-off-timer")
             .width(190.0)
             .selected_text(sleep_label(u32::from(draft.lights_off_seconds)))
@@ -2020,22 +2020,22 @@ fn tuning_panel(
 
 fn keyboard_modes(ui: &mut Ui, win_lock: &mut bool, swap_wasd: &mut bool) {
     ui.spacing_mut().item_spacing.y = 8.0;
-    theme::toggle(ui, win_lock, "Блокировать клавишу Windows");
-    theme::toggle(ui, swap_wasd, "Поменять местами WASD и стрелки");
+    theme::toggle(ui, win_lock, "锁定 Windows 键");
+    theme::toggle(ui, swap_wasd, "交换 WASD 和方向键");
 }
 
 fn sleep_label(seconds: u32) -> String {
     match seconds {
-        0 => "Никогда".into(),
-        value if value.is_multiple_of(60) => format!("{} мин", value / 60),
-        value => format!("{value} с"),
+        0 => "从不".into(),
+        value if value.is_multiple_of(60) => format!("{} 分钟", value / 60),
+        value => format!("{value} 秒"),
     }
 }
 
 fn keyboard_response(ui: &mut Ui, six_key: &mut bool, low_latency: &mut bool) {
     ui.spacing_mut().item_spacing.y = 8.0;
-    theme::toggle(ui, six_key, "Ограничить одновременные нажатия (6KRO)");
-    theme::toggle(ui, low_latency, "Режим низкой задержки");
+    theme::toggle(ui, six_key, "限制同时按下的按键数（6KRO）");
+    theme::toggle(ui, low_latency, "低延迟模式");
 }
 
 fn edit_buttons<T: Copy + PartialEq>(ui: &mut Ui, saved: T, draft: &mut T) -> bool {
@@ -2043,8 +2043,8 @@ fn edit_buttons<T: Copy + PartialEq>(ui: &mut Ui, saved: T, draft: &mut T) -> bo
     ui.horizontal(|ui| {
         let changed = *draft != saved;
         let apply =
-            theme::action(ui, "Применить", Some(theme::Icon::Check), true, changed).clicked();
-        if theme::action(ui, "Отменить", None, false, changed).clicked() {
+            theme::action(ui, "应用", Some(theme::Icon::Check), true, changed).clicked();
+        if theme::action(ui, "取消", None, false, changed).clicked() {
             *draft = saved;
         }
         apply
@@ -2067,5 +2067,5 @@ fn choice_text(value: u8, options: &[(u8, &str)]) -> String {
     options
         .iter()
         .find_map(|&(code, label)| (code == value).then_some(label.to_owned()))
-        .unwrap_or_else(|| format!("Код устройства {value}"))
+        .unwrap_or_else(|| format!("设备代码 {value}"))
 }

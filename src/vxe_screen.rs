@@ -23,7 +23,7 @@ pub fn supported(device: &Device) -> bool {
 
 pub fn run(device: &Device, command: Command, mut progress: impl FnMut(u8)) -> Result<()> {
     if !supported(device) {
-        return Err("Подключите VXE V75 PRO кабелем".into());
+        return Err("请用 USB 线连接 VXE V75 PRO".into());
     }
     let data = match command {
         Command::Clock => None,
@@ -47,7 +47,7 @@ pub fn run(device: &Device, command: Command, mut progress: impl FnMut(u8)) -> R
                 evision::exchange(hid, false, 33, CHUNK, index * CHUNK, block).map_err(
                     |error| {
                         format!(
-                            "Запись дисплея остановилась на блоке {} ({error})",
+                            "屏幕数据写入在第 {} 块中止（{error}）",
                             index + 1
                         )
                     },
@@ -90,7 +90,7 @@ fn clock_fields() -> Result<[u16; 6]> {
     let time = unsafe {
         let now = libc::time(std::ptr::null_mut());
         if now == -1 || libc::localtime_r(&now, time.as_mut_ptr()).is_null() {
-            return Err("Не удалось определить местное время".into());
+            return Err("无法获取本地时间".into());
         }
         time.assume_init()
     };

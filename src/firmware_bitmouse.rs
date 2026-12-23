@@ -53,12 +53,12 @@ pub fn inspect(bytes: &[u8]) -> Result<Package> {
 }
 
 fn parse(bytes: &[u8]) -> Result<Image<'_>> {
-    let bad = "Повреждённый пакет BitMouse FWATKPAK";
+    let bad = "BitMouse FWATKPAK 固件包已损坏";
     if !bytes.starts_with(b"FWATKPAK") || bytes.len() < HEADER + 32 {
         return Err(bad.into());
     }
     if &bytes[128..132] == b"ATKE" {
-        return Err("Этот зашифрованный пакет BitMouse поддерживает официальный центр ATK".into());
+        return Err("请使用 ATK 官方更新中心处理此加密的 BitMouse 固件包".into());
     }
     let u32_at =
         |bytes: &[u8], offset| u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap());
@@ -107,7 +107,7 @@ fn parse(bytes: &[u8]) -> Result<Image<'_>> {
         match kind {
             0x10 => {
                 if hash || digest[..] != image[start..offset] {
-                    return Err("SHA-256 образа BitMouse не совпадает".into());
+                    return Err("BitMouse 固件镜像的 SHA-256 值不匹配".into());
                 }
                 hash = true;
             }
@@ -116,7 +116,7 @@ fn parse(bytes: &[u8]) -> Result<Image<'_>> {
         }
     }
     if !hash || !signature {
-        return Err("В образе BitMouse отсутствуют SHA-256 или подпись MCUboot".into());
+        return Err("BitMouse 固件镜像缺少 SHA-256 值或 MCUboot 签名".into());
     }
     Ok(Image {
         target: (vendor, product),
@@ -170,15 +170,15 @@ pub fn write(
     mut progress: impl FnMut(u8),
 ) -> Result<String> {
     if !supported(device) || !crate::devices::scan()?.contains(device) {
-        return Err("Подключите выбранную мышь BitMouse кабелем".into());
+        return Err("请用 USB 线连接所选 BitMouse 鼠标".into());
     }
     let bytes = firmware::load(path)?;
     if Sha256::digest(&bytes)[..] != fingerprint {
-        return Err("Файл изменился после проверки. Проверьте пакет заново.".into());
+        return Err("文件在验证后发生更改，请重新验证固件包。".into());
     }
     let image = parse(&bytes)?;
     if image.target != (device.vendor, device.product) {
-        return Err("VID/PID прошивки отличается от выбранной мыши".into());
+        return Err("固件的 VID/PID 与所选鼠标不一致".into());
     }
     let version = format!(
         "{}.{}.{}",
@@ -188,7 +188,7 @@ pub fn write(
     let hid = session.hid();
     let before = bitmouse::version(hid, 28, false)?;
     if before == version {
-        return Ok(format!("Версия {version} уже установлена"));
+        return Ok(format!("版本 {version} 已安装"));
     }
     if acknowledge(
         hid,
@@ -197,7 +197,7 @@ pub fn write(
     )?[7]
         != 0
     {
-        return Err("Мышь BitMouse отклонила начало DFU".into());
+        return Err("BitMouse 鼠标拒绝进入 DFU".into());
     }
     let count = image.image.len().div_ceil(CHUNK);
     let mut last = 1;
@@ -214,7 +214,7 @@ pub fn write(
             thread::sleep(Duration::from_millis(100));
             sent = send();
         }
-        sent.map_err(|error| format!("Запись остановилась на блоке {} ({error})", index + 1))?;
+        sent.map_err(|error| format!("写入在第 {} 块中止（{error}）", index + 1))?;
         let next = ((index + 1) * 90 / count) as u8;
         if next > last {
             last = next;
@@ -230,11 +230,11 @@ pub fn write(
             && bitmouse::version(session.hid(), 28, false).is_ok_and(|actual| actual == version)
         {
             progress(100);
-            return Ok(format!("Мышь подтвердила версию {version}"));
+            return Ok(format!("鼠标已确认版本 {version}"));
         }
     }
     Err(format!(
-        "Передача завершилась. Мышь пока не подтвердила версию {version}."
+        "传输已完成，鼠标尚未确认版本 {version}。"
     ))
 }
 
